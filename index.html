@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ivory Dental Clinic – عيادة آيفوري لطب الأسنان</title>
+<meta name="description" content="عيادة آيفوري لطب الأسنان – شبين الكوم، ميدان شرف، برج التميز. احجز ميعادك أونلاين.">
+<link rel="icon" href="logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=El+Messiri:wght@500;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: هادئ، فاخر، مطمئن — عيادة أسنان راقية
+   IDEA: كارت مواعيد مذهّب من العيادة نفسها
+   PICTURE: اللوجو الذهبي على البني، ونموذج الحجز ككارت فاخر تحته
+   COLOUR and TYPE: بني غامق + ذهبي + عاجي؛ El Messiri للعناوين، Tajawal للنص، Cinzel للاسم
+   LAYOUT: هيرو داكن باللوجو والحجز، ثم الخدمات، ثم المواعيد والتواصل */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f1e6,#140a05);--card:light-dark(#fffdf8,#21130b);--ink:light-dark(#2a1810,#f3e8d4);
+--muted:light-dark(#76604f,#bda98c);--line:light-dark(#e6d7bd,#3a2717);
+--gold:#c99a3e;--gold2:#e8c574;--goldInk:light-dark(#8a6420,#e8c574);--brown:#1e0f08;}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Tajawal,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:"El Messiri",Tajawal,serif;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.4vw,40px)}
+a{color:inherit}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:#120804ee;backdrop-filter:blur(8px);border-bottom:1px solid #3a2717;color:#f3e8d4}
+nav .wrap{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);flex-wrap:wrap}
+.brand{font-family:Cinzel,serif;font-weight:700;letter-spacing:.06em;color:var(--gold2);text-decoration:none;font-size:20px;margin-inline-end:auto}
+.brand small{display:block;font-size:10px;letter-spacing:.2em;color:#cdb58a;font-weight:500}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{text-decoration:none;color:#e9dcc4;font-size:15px}
+nav .links a:hover{color:var(--gold2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;border-radius:999px;border:0;cursor:pointer;
+background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1406;font:700 16px Tajawal,sans-serif;text-decoration:none;box-shadow:0 6px 18px #c99a3e40}
+.btn:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1px solid var(--gold);box-shadow:none}
+/* hero */
+.hero{background:radial-gradient(ellipse at 50% 30%,#3a2213 0%,#1e0f08 55%,#0e0603 100%);color:#f3e8d4;padding-bottom:clamp(40px,6vw,80px)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.logo{width:100%;max-width:520px;margin-inline:auto;display:block;
+-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 62%,transparent 100%)}
+.hero h1{font-size:clamp(32px,4vw,50px);color:#f8ecd2;text-align:center;margin-top:6px}
+.hero p.lead{text-align:center;color:#d9c7a6;max-width:46ch;margin:12px auto 0;font-size:17px}
+/* booking card */
+.book{background:var(--card);color:var(--ink);border-radius:22px;padding:clamp(20px,3vw,32px);border:1px solid #c99a3e66;box-shadow:0 30px 60px #00000055}
+.book h2{font-size:28px}
+.book .sub{color:var(--muted);margin:4px 0 18px;font-size:15px}
+.step{margin-top:18px}
+.step>label,.step>.lbl{display:block;font-weight:700;margin-bottom:8px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:500 15px Tajawal,sans-serif;cursor:pointer}
+.chip:hover{border-color:var(--gold)}
+.chip[aria-pressed=true]{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1406;border-color:transparent;font-weight:700}
+.chip.taken{border-style:dashed;opacity:.55!important;text-decoration:none!important}
+.chip:disabled{opacity:.35;cursor:not-allowed;text-decoration:line-through}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.day{flex:none;scroll-snap-align:start;width:68px;min-height:72px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;font:500 13px Tajawal,sans-serif;display:grid;place-items:center;padding:6px 0}
+.day b{font-size:22px;font-family:"El Messiri",serif;line-height:1}
+.day[aria-pressed=true]{background:var(--brown);color:var(--gold2);border-color:var(--gold)}
+.day:disabled{opacity:.35;cursor:not-allowed}
+.times .chip{white-space:nowrap;direction:ltr;min-width:84px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+input,textarea{width:100%;font:16px Tajawal,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px}
+textarea{min-height:76px;resize:vertical}
+input[type=tel]{direction:ltr;text-align:right}
+.err{color:#c0392b;font-size:15px;font-weight:700;min-height:20px;margin-top:8px}
+.submit{margin-top:14px;width:100%}
+.note{font-size:13px;color:var(--muted);margin-top:10px;text-align:center}
+.done{display:none;text-align:center}
+.done.on{display:block}
+.done .seal{width:72px;height:72px;margin:6px auto 10px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2a1406;font-size:34px}
+.summary{background:var(--bg);border:1px dashed var(--gold);border-radius:14px;padding:14px 16px;text-align:start;margin:14px 0;white-space:pre-line;font-size:15px}
+.wa{background:#1f9e55;color:#fff;box-shadow:none}
+/* services */
+.services .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-top:26px}
+.svc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.svc svg{width:44px;height:44px;color:var(--goldInk)}
+.svc h3{font-size:21px;margin:10px 0 4px}
+.svc p{margin:0;color:var(--muted);font-size:15px}
+.svc button{margin-top:12px;background:none;border:0;color:var(--goldInk);font:700 15px Tajawal,sans-serif;cursor:pointer;padding:8px 0;min-height:44px}
+.intro{color:var(--muted);max-width:60ch;margin-top:8px}
+/* info */
+.info{background:var(--brown);color:#f3e8d4}
+.info .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px;margin-top:24px}
+.info h3{color:var(--gold2);font-size:22px;margin-bottom:10px}
+.hours{list-style:none;margin:0;padding:0}
+.hours li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #3a2717}
+.hours span:last-child{direction:ltr;white-space:nowrap;color:#e8d6b2}
+.info p{color:#d9c7a6;margin:0 0 10px}
+.num{direction:ltr;unicode-bidi:isolate;font-weight:700;color:var(--gold2)}
+.sample{font-size:13px;color:#a8916e;margin-top:14px}
+footer{background:#0e0603;color:#a8916e;text-align:center;padding:22px 16px;font-size:14px}
+footer b{font-family:Cinzel,serif;color:var(--gold2);letter-spacing:.06em}
+.fade{animation:rise .6s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}html{scroll-behavior:auto}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.logo{max-width:380px}}
+@media(max-width:600px){nav .links{display:none}.grid2{grid-template-columns:minmax(0,1fr)}.book h2{font-size:24px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#home">IVORY<small>DENTAL CLINIC</small></a>
+  <div class="links"><a href="#services">الخدمات</a><a href="#contact">المواعيد والتواصل</a></div>
+  <a class="btn" href="#book">احجز ميعادك</a>
+</div></nav>
+
+<header class="hero band" id="home"><div class="wrap">
+  <div class="fade">
+    <img class="logo" src="logo.jpg" alt="شعار عيادة آيفوري لطب الأسنان">
+    <h1>ابتسامتك تستاهل عناية ملكية</h1>
+    <p class="lead">في عيادة آيفوري لطب الأسنان بنهتم بكل تفصيلة، من أول كشف لحد ابتسامتك النهائية. احجز ميعادك في دقيقة، واختار من المواعيد المتاحة بس.</p>
+  </div>
+
+  <section class="book fade" id="book" aria-labelledby="bookTitle">
+    <form id="form" novalidate>
+      <h2 id="bookTitle">احجز ميعادك</h2>
+      <p class="sub">اختار الخدمة واليوم والساعة المتاحة، وميعادك يتسجل فوراً.</p>
+
+      <div class="step"><span class="lbl" id="lSvc">١. الخدمة</span>
+        <div class="chips" id="svcChips" role="group" aria-labelledby="lSvc"></div></div>
+
+      <div class="step"><span class="lbl" id="lDay">٢. اليوم</span>
+        <div class="days" id="days" role="group" aria-labelledby="lDay"></div></div>
+
+      <div class="step"><span class="lbl" id="lTime">٣. الساعة</span>
+        <div class="chips times" id="times" role="group" aria-labelledby="lTime"></div></div>
+
+      <div class="step grid2">
+        <div><label for="name">الاسم</label><input id="name" autocomplete="name" placeholder="اسمك بالكامل"></div>
+        <div><label for="phone">رقم الموبايل</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
+      </div>
+      <div class="step"><label for="notes">ملاحظات (اختياري)</label>
+        <textarea id="notes" placeholder="مثلاً: عندي ألم في ضرس من يومين"></textarea></div>
+
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn submit" type="submit">تأكيد الحجز</button>
+      <p class="note">الميعاد بيتسجل باسمك فوراً، والمواعيد المحجوزة بتظهر «محجوز».</p>
+    </form>
+
+    <div class="done" id="done" aria-live="polite">
+      <div class="seal">✓</div>
+      <h2>تم حجز ميعادك</h2>
+      <p class="sub">الميعاد اتسجل باسمك في العيادة، ومحدش تاني هيقدر يحجزه.</p>
+      <div class="summary" id="summary"></div>
+      <a class="btn wa" id="waLink" href="#" target="_blank" rel="noopener">ابعت التفاصيل للعيادة على واتساب</a>
+      <p class="note">لو حابب تلغي أو تغيّر الميعاد، كلمنا على واتساب <span class="num">+20 102 368 2038</span></p>
+      <button class="btn ghost" id="again" type="button" style="margin-top:10px">حجز ميعاد تاني</button>
+    </div>
+  </section>
+</div></header>
+
+<section class="services band" id="services"><div class="wrap">
+  <h2>خدماتنا</h2>
+  <p class="intro">رعاية متكاملة لأسنانك وأسنان عيلتك، بأحدث الأجهزة وفي جو مريح.</p>
+  <div class="grid" id="svcGrid"></div>
+</div></section>
+
+<section class="info band" id="contact"><div class="wrap">
+  <h2 style="color:#f8ecd2">المواعيد والتواصل</h2>
+  <div class="grid">
+    <div><h3>مواعيد العيادة</h3><ul class="hours" id="hours"></ul></div>
+    <div><h3>العنوان</h3>
+      <p>شبين الكوم – ميدان شرف<br>برج التميز – الدور السادس</p>
+      <a class="btn ghost" href="https://maps.app.goo.gl/jzZma721jkKnHfVR8" target="_blank" rel="noopener">افتح على الخريطة</a>
+    </div>
+    <div><h3>تواصل معانا</h3>
+      <p>واتساب وتليفون: <span class="num">+20 102 368 2038</span></p>
+      <p>تقدر تبعت لنا أي استفسار على واتساب وهنرد عليك في أقرب وقت.</p>
+      <a class="btn" href="https://wa.me/201023682038" target="_blank" rel="noopener">كلمنا على واتساب</a>
+    </div>
+  </div>
+</div></section>
+
+<footer><b>IVORY</b> Dental Clinic · عيادة آيفوري لطب الأسنان<br>شبين الكوم – ميدان شرف – برج التميز – الدور السادس</footer>
+
+<script>
+{
+const WA='201023682038';
+// رابط الـ Web app بتاع Google Apps Script (آخره /exec) — حطه هنا بعد النشر
+const API_URL='';
+const ic={
+ exam:'<path d="M8 4c-3 0-4 3-3.5 6 .4 2.4 1.2 4.5 1.6 7 .3 2 2 2.4 2.6.4L10 13c.4-1.3 3.6-1.3 4 0l1.3 4.4c.6 2 2.3 1.6 2.6-.4.4-2.5 1.2-4.6 1.6-7C20 7 19 4 16 4c-1.6 0-2.6 1-4 1S9.6 4 8 4Z"/>',
+ clean:'<path d="M8 4c-3 0-4 3-3.5 6 .4 2.4 1.2 4.5 1.6 7 .3 2 2 2.4 2.6.4L10 13c.4-1.3 3.6-1.3 4 0l1.3 4.4c.6 2 2.3 1.6 2.6-.4.4-2.5 1.2-4.6 1.6-7C20 7 19 4 16 4c-1.6 0-2.6 1-4 1S9.6 4 8 4Z"/><path d="M19 2l.6 1.4L21 4l-1.4.6L19 6l-.6-1.4L17 4l1.4-.6Z"/>',
+ fill:'<path d="M8 4c-3 0-4 3-3.5 6 .4 2.4 1.2 4.5 1.6 7 .3 2 2 2.4 2.6.4L10 13c.4-1.3 3.6-1.3 4 0l1.3 4.4c.6 2 2.3 1.6 2.6-.4.4-2.5 1.2-4.6 1.6-7C20 7 19 4 16 4c-1.6 0-2.6 1-4 1S9.6 4 8 4Z"/><circle cx="12" cy="8.5" r="1.6"/>',
+ root:'<path d="M8 4c-3 0-4 3-3.5 6 .4 2.4 1.2 4.5 1.6 7 .3 2 2 2.4 2.6.4L10 13c.4-1.3 3.6-1.3 4 0l1.3 4.4c.6 2 2.3 1.6 2.6-.4.4-2.5 1.2-4.6 1.6-7C20 7 19 4 16 4c-1.6 0-2.6 1-4 1S9.6 4 8 4Z"/><path d="M9.5 9v5M14.5 9v5"/>',
+ brace:'<rect x="3" y="9" width="18" height="6" rx="3"/><path d="M7 9v6M12 9v6M17 9v6M3 12h18"/>',
+ implant:'<path d="M7 3h10l-1 5H8Z"/><path d="M9 8h6M9.5 11h5M10 14h4M10.5 17h3M11 20h2"/>',
+ white:'<path d="M8 4c-3 0-4 3-3.5 6 .4 2.4 1.2 4.5 1.6 7 .3 2 2 2.4 2.6.4L10 13c.4-1.3 3.6-1.3 4 0l1.3 4.4c.6 2 2.3 1.6 2.6-.4.4-2.5 1.2-4.6 1.6-7C20 7 19 4 16 4c-1.6 0-2.6 1-4 1S9.6 4 8 4Z"/><path d="M2 3l1 1M22 3l-1 1M12 0v1.5"/>',
+ kids:'<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><circle cx="9" cy="10" r=".8"/><circle cx="15" cy="10" r=".8"/>'
+};
+const services=[
+ ['exam','كشف واستشارة','فحص شامل وخطة علاج واضحة ليك.'],
+ ['clean','تنظيف وتلميع','إزالة الجير والتصبغات للثة وأسنان صحية.'],
+ ['fill','حشو تجميلي','حشوات بلون السن الطبيعي.'],
+ ['root','علاج عصب','علاج الجذور بأقل ألم ممكن.'],
+ ['white','تبييض الأسنان','ابتسامة أفتح بأمان.'],
+ ['brace','تقويم الأسنان','تقويم معدني وشفاف لكل الأعمار.'],
+ ['implant','زراعة الأسنان','تعويض الأسنان المفقودة بشكل ثابت.'],
+ ['kids','أسنان الأطفال','تعامل هادي ولطيف مع الصغيرين.']
+];
+// مواعيد مبدئية: السبت للخميس ٢ ظهراً – ١٠ مساءً، الجمعة إجازة
+const OPEN=[6,0,1,2,3,4], START=14, END=22;
+const dayNames=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const order=[6,0,1,2,3,4,5];
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+const $=id=>document.getElementById(id);
+const fmt=h=>{const ap=h<12?'AM':'PM',hh=((h+11)%12)+1,m=Math.round((h%1)*60);return `${Math.floor(hh)}:${String(m).padStart(2,'0')} ${ap}`};
+const state={svc:null,day:null,time:null};
+
+$('hours').innerHTML=order.map(d=>`<li><span>${dayNames[d]}</span><span>${OPEN.includes(d)?fmt(START)+' – '+fmt(END):'إجازة'}</span></li>`).join('');
+
+$('svcGrid').innerHTML=services.map(([k,t,d],i)=>`<article class="svc">${svg(k)}<h3>${t}</h3><p>${d}</p><button type="button" data-i="${i}">احجز الخدمة دي ←</button></article>`).join('');
+$('svcChips').innerHTML=services.map(([,t],i)=>`<button type="button" class="chip" data-i="${i}" aria-pressed="false">${t}</button>`).join('');
+
+const today=new Date();today.setHours(0,0,0,0);
+const dates=[...Array(14)].map((_,i)=>{const d=new Date(today);d.setDate(d.getDate()+i);return d});
+$('days').innerHTML=dates.map((d,i)=>{const open=OPEN.includes(d.getDay());
+ return `<button type="button" class="day" data-i="${i}" aria-pressed="false" ${open?'':'disabled'} aria-label="${dayNames[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}${open?'':' إجازة'}"><span>${i===0?'النهارده':i===1?'بكره':dayNames[d.getDay()]}</span><b>${d.getDate()}</b><span>${open?(d.getMonth()+1)+'/'+d.getFullYear().toString().slice(2):'إجازة'}</span></button>`}).join('');
+
+function press(box,i){box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.i==i)))}
+const pad=n=>String(n).padStart(2,'0');
+const dKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const tKey=h=>pad(Math.floor(h))+':'+pad((h%1)*60);
+let taken=new Set(),busy=false;
+function loadTaken(cb){
+ if(!API_URL){cb&&cb();return}
+ fetch(API_URL+'?action=taken&t='+Date.now()).then(r=>r.json()).then(j=>{taken=new Set((j&&j.taken)||[]);renderTimes();cb&&cb()}).catch(()=>{cb&&cb()});
+}
+function renderTimes(){
+ if(state.day==null){$('times').innerHTML='<span style="color:var(--muted);font-size:15px">اختار اليوم الأول.</span>';return}
+ const d=dates[state.day],now=new Date(),slots=[];
+ for(let h=START;h<END;h+=.5){const t=new Date(d);t.setHours(Math.floor(h),(h%1)*60);
+  const isTaken=taken.has(dKey(d)+'|'+tKey(h));slots.push([h,t>now&&!isTaken,isTaken])}
+ if(state.time!=null&&!slots.some(([h,ok])=>ok&&h===state.time))state.time=null;
+ $('times').innerHTML=slots.map(([h,ok,tk])=>`<button type="button" class="chip${tk?' taken':''}" data-h="${h}" aria-pressed="${state.time===h}" ${ok?'':'disabled'} ${tk?'title="محجوز"':''}>${fmt(h)}${tk?' · محجوز':''}</button>`).join('');
+}
+$('svcChips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.svc=+b.dataset.i;press($('svcChips'),b.dataset.i)});
+$('svcGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.svc=+b.dataset.i;press($('svcChips'),b.dataset.i);showForm();$('book').scrollIntoView({block:'start'})});
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;state.day=+b.dataset.i;state.time=null;press($('days'),b.dataset.i);renderTimes();loadTaken()});
+$('times').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;state.time=+b.dataset.h;
+ $('times').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.h===state.time)))});
+renderTimes();loadTaken();setInterval(()=>{if(!document.hidden)loadTaken()},60000);
+
+try{const s=JSON.parse(localStorage.getItem('ivory-patient')||'{}');if(s.name)$('name').value=s.name;if(s.phone)$('phone').value=s.phone}catch(e){}
+
+function showForm(){$('form').style.display='';$('done').classList.remove('on');state.time=null;renderTimes();loadTaken()}
+$('again').addEventListener('click',showForm);
+
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();if(busy)return;
+ const toLatin=s=>s.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6F0);
+ const name=$('name').value.trim(),phone=toLatin($('phone').value).replace(/[^\d+]/g,''),notes=$('notes').value.trim();
+ const miss=[];
+ if(state.svc==null)miss.push('الخدمة');if(state.day==null)miss.push('اليوم');if(state.time==null)miss.push('الساعة');
+ if(!name)miss.push('الاسم');if(phone.replace(/\D/g,'').length<10)miss.push('رقم موبايل صحيح');
+ if(miss.length){$('err').textContent='من فضلك اختار/اكتب: '+miss.join('، ');$('err').scrollIntoView({block:'center'});return}
+ $('err').textContent='';
+ try{localStorage.setItem('ivory-patient',JSON.stringify({name,phone}))}catch(e){}
+ const d=dates[state.day],time=state.time,svc=services[state.svc][1];
+ const btn=document.querySelector('.submit');busy=true;btn.disabled=true;btn.textContent='جاري الحجز...';
+ const finish=()=>{busy=false;btn.disabled=false;btn.textContent='تأكيد الحجز'};
+ const payload={date:dKey(d),time:tKey(time),service:svc,name,phone,notes};
+ const ok=()=>{
+  const msg=`حجز ميعاد – عيادة آيفوري
+الاسم: ${name}
+الموبايل: ${phone}
+الخدمة: ${svc}
+اليوم: ${dayNames[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}
+الساعة: ${fmt(time)}${notes?'\nملاحظات: '+notes:''}`;
+  $('summary').textContent=msg;
+  $('waLink').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg);
+  $('form').style.display='none';$('done').classList.add('on');$('book').scrollIntoView({block:'start'});
+ };
+ if(!API_URL){finish();$('err').textContent='الحجز أونلاين مش متاح دلوقتي، كلمنا على واتساب +20 102 368 2038';return}
+ fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).then(r=>r.json()).then(r=>{finish();
+   if(r&&r.ok){taken.add(payload.date+'|'+payload.time);ok()}
+   else{$('err').textContent=(r&&r.message)||'حصلت مشكلة، جرّب تاني.';if(r&&r.reason==='taken'){state.time=null;loadTaken()}$('err').scrollIntoView({block:'center'})}})
+  .catch(()=>{finish();$('err').textContent='حصلت مشكلة في الاتصال، جرّب تاني أو كلمنا على واتساب.'});
+});
+}
+</script>
+</body>
+</html>
