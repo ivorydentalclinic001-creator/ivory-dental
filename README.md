@@ -35,6 +35,6 @@ Settings ← Pages ← Source: **Deploy from a branch** ← Branch: `main` / `(r
 ## إدارة الحجوزات
 - كل حجز بيظهر في شيت **Bookings** وبيوصل إيميل على ivorydentalclinic001@gmail.com.
 - لإلغاء حجز وإرجاع الميعاد متاح: اكتب **ملغي** في عمود «الحالة».
-- المواعيد: السبت للخميس من ٢ الضهر لـ ١٠ بالليل، كل نص ساعة، والجمعة إجازة.
+- المواعيد: السبت للخميس من ٢ الضهر لـ ١٠ بالليل، كل ساعة ونص (`SLOT` في index.html و`SLOT_HOURS` في Code.gs)، والجمعة إجازة.
   لتغييرها عدّل `OPEN_DAYS` و`START_HOUR` و`END_HOUR` في `Code.gs` **و** `OPEN` و`START` و`END` في `index.html`.
 - لو عدّلت `Code.gs` بعد النشر: Deploy ← Manage deployments ← Edit ← Version: New version ← Deploy (عشان الرابط يفضل زي ما هو).

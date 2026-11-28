@@ -7,6 +7,7 @@ const NOTIFY_EMAIL = 'ivorydentalclinic001@gmail.com'; // إيميل يوصله 
 const TZ = 'Africa/Cairo';
 const OPEN_DAYS = [6, 0, 1, 2, 3, 4]; // السبت للخميس (الجمعة إجازة)
 const START_HOUR = 14, END_HOUR = 22;  // من ٢ الضهر لـ ١٠ بالليل
+const SLOT_HOURS = 1.5;               // مدة كل ميعاد: ساعة ونص
 const DAYS_AHEAD = 14;
 const CANCELLED = 'ملغي';
 
@@ -80,7 +81,8 @@ function book(data) {
   const [hh, mm] = time.split(':').map(Number);
   const slotHour = hh + mm / 60;
   const dayOfWeek = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  if (OPEN_DAYS.indexOf(dayOfWeek) < 0 || slotHour < START_HOUR || slotHour >= END_HOUR || (mm !== 0 && mm !== 30)) {
+  const slotIndex = (slotHour - START_HOUR) / SLOT_HOURS;
+  if (OPEN_DAYS.indexOf(dayOfWeek) < 0 || slotHour < START_HOUR || slotHour + SLOT_HOURS > END_HOUR || (mm !== 0 && mm !== 30) || Math.abs(slotIndex - Math.round(slotIndex)) > 1e-9) {
     return { ok: false, reason: 'invalid', message: 'الميعاد ده بره مواعيد العيادة.' };
   }
   const nowKey = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
