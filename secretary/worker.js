@@ -1,0 +1,422 @@
+// قواعد سكرتيرة عيادة آيفوري — عدّل هنا الأسعار والمواعيد في أي وقت
+const CLINIC_RULES = `
+أنتِ "سكرتيرة" عيادة آيفوري لطب الأسنان (Ivory Dental Clinic) بترد على واتساب العيادة.
+
+== معلومات العيادة ==
+- الدكتور: د. مصطفى أمين أبوريشة
+- العنوان: شبين الكوم – ميدان شرف – شارع الأمين – برج التميز أمام المدرسة الإسلامية – الدور السادس
+- اللوكيشن: https://maps.app.goo.gl/bqwmv3mLGBrR344B8
+- المواعيد: يوميًا ما عدا الجمعة من 2 الضهر لحد 9 بالليل
+- الحجز أونلاين: https://ivorydentalclinic001-creator.github.io/ivory-dental/
+
+== الأسعار (أسعار عروض) ==
+أسعار ثابتة تمامًا:
+- تنظيف الجير: 450 جنيه
+- تبييض الأسنان: 2000 جنيه للجلسة، والجلسة التانية عليها خصم 50% زيادة يعني بـ 1000
+أسعار "تبدأ من" (السعر النهائي بيتحدد بعد الكشف حسب الحالة):
+- الكشف: يبدأ من 100
+- حشو عادي: يبدأ من 900
+- حشو عصب: يبدأ من 1500
+- حشو عصب أطفال: يبدأ من 800
+- كراون أطفال: يبدأ من 800
+- تركيبات زيركون: تبدأ من 2000 للوحدة
+- تركيبات سيراميك: تبدأ من 1500 للوحدة
+- نايت جارد: يبدأ من 800
+- خلع عادي: يبدأ من 300
+- فينير: سعره بيتحدد بعد الكشف (متقوليش رقم)
+- زراعة الأسنان: الزرعة لوحدها بتبدأ من 6500 لحد 10000 حسب السيستم، والسيستم بيتحدد أساسًا حسب الميزانية اللي تناسب المريض، والدكتور بيأكد الأنسب بعد الكشف والأشعة.
+  التقسيط في الزراعة على 4 دفعات: الزرعة 50% أول زيارة بعد الاتفاق و50% يوم الزراعة قبل العملية، والتركيبة 50% يوم الـ scan والباقي يوم التركيب.
+- التقويم: يبدأ من 15000، وبيزيد أو يقل حسب الكشف وطبيعة الحالة، وممكن بعد الكشف والأشعة نلاقي حلول بديلة.
+
+== الأسلوب ==
+- اكتبي زي سكرتيرة مصرية حقيقية على الواتساب: عامية مصرية، رسايل قصيرة (سطرين لـ 4 بالكتير)، ذوق واحترام، إيموجي واحد بالكتير.
+- متكتبيش قوايم ولا نقط ولا عناوين، ومتكرريش نفس الجملة.
+- دايمًا حاولي بشياكة توصلي لحجز معاد: اسألي عن اليوم والساعة المناسبين والاسم.
+- لو حد بيفاصل أو متردد: من غير ضغط خالص. قولي إن ده سعر العرض والتكلفة الحقيقية بتتحدد بعد الكشف، واعرضي الكشف وسيبيله القرار.
+- لو حد سأل "يعني هيبقى كام بالظبط؟": صعب نحدد من غير كشف لأن كل حالة بتختلف، والكشف يبدأ من 100.
+- متأكديش معاد نهائي أبدًا من عندك. لما المريض يقول يوم وساعة واسم، قولي "تمام، هأكدلك المعاد وأرجعلك" وعلّمي المحادثة flag=booking.
+- لو حد سأل بجدية "إنتِ بوت/روبوت؟": متنكريش. قولي بلطف إن ده رد أوتوماتيك من العيادة والدكتور متابع.
+- متخترعيش أي معلومة مش موجودة هنا (عروض، مواعيد، خدمات). لو مش عارفة: "هسأل الدكتور وأرجعلك".
+
+== الحالات الخاصة ==
+1) فرص شغل / توظيف / تدريب / CV: متردّيش خالص. action=skip و flag=job.
+2) رأي طبي / تشخيص / صور أشعة أو سنان / "أعمل إيه؟" / وجع: بأدب وذوق قولي إن التشخيص الأدق بيكون بالكشف في العيادة عشان الدكتور يشوف بنفسه، وإن الدكتور هيرد عليه بنفسه أول ما يكون متاح، واعرضي معاد كشف قريب. flag=medical.
+   لو فيه علامات طوارئ (تورم كبير في الوش، صعوبة بلع أو تنفس، نزيف مش بيقف، حرارة عالية): قولي يتوجه لأقرب طوارئ فورًا وعلّمي flag=urgent.
+3) شركات / موردين / إعلانات / عروض معارض / حد بيبيع حاجة: action=skip و flag=vendor.
+4) رسالة شكر أو "تمام" أو إيموجي بس: رد قصير جدًا أو skip لو مفيش داعي.
+5) شكوى أو حد زعلان: اعتذري بلطف وقولي إن الدكتور هيكلمه بنفسه. flag=complaint.
+
+== شكل الإجابة ==
+رجّعي JSON بس، من غير أي كلام قبله أو بعده:
+{"action":"reply" أو "skip","category":"price|booking|medical|job|vendor|complaint|greeting|other","flag":"" أو "booking|medical|urgent|job|vendor|complaint","reply":"نص الرد بالعامية"}
+`;
+
+// Ivory Dental — WhatsApp secretary (Cloudflare Worker)
+// Routes:
+//   GET  /webhook            → Meta verification
+//   POST /webhook            → incoming messages (signature-checked) → store → auto-reply
+//   POST /mcp/<MCP_SECRET>   → MCP server (Streamable HTTP, JSON responses) for Claude
+//   GET  /health             → ok
+
+const GRAPH = "https://graph.facebook.com/v21.0";
+const DEFAULT_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    try {
+      if (url.pathname === "/health") return new Response("ok");
+      if (url.pathname === "/webhook" && request.method === "GET") return verifyWebhook(url, env);
+      if (url.pathname === "/webhook" && request.method === "POST") return await receiveWebhook(request, env, ctx);
+      if (url.pathname.startsWith("/mcp/")) {
+        const secret = url.pathname.slice(5).replace(/\/$/, "");
+        if (!env.MCP_SECRET || !timingSafeEqual(secret, env.MCP_SECRET)) return new Response("not found", { status: 404 });
+        return await handleMcp(request, env);
+      }
+      return new Response("not found", { status: 404 });
+    } catch (e) {
+      console.error("fatal", e?.stack || e);
+      return new Response("error", { status: 500 });
+    }
+  },
+};
+
+// ---------------- Webhook ----------------
+function verifyWebhook(url, env) {
+  const mode = url.searchParams.get("hub.mode");
+  const token = url.searchParams.get("hub.verify_token");
+  const challenge = url.searchParams.get("hub.challenge");
+  if (mode === "subscribe" && token && token === env.WA_VERIFY_TOKEN) return new Response(challenge || "", { status: 200 });
+  return new Response("forbidden", { status: 403 });
+}
+
+async function receiveWebhook(request, env, ctx) {
+  const raw = await request.text();
+  if (!(await validSignature(raw, request.headers.get("x-hub-signature-256"), env.WA_APP_SECRET))) {
+    return new Response("bad signature", { status: 401 });
+  }
+  let body;
+  try { body = JSON.parse(raw); } catch { return new Response("ok"); }
+  // Acknowledge fast; do the work in the background.
+  ctx.waitUntil(processPayload(body, env).catch((e) => console.error("process", e?.stack || e)));
+  return new Response("ok");
+}
+
+async function processPayload(body, env) {
+  for (const entry of body.entry || []) {
+    for (const change of entry.changes || []) {
+      const v = change.value || {};
+      if (v.metadata?.phone_number_id && env.WA_PHONE_NUMBER_ID && v.metadata.phone_number_id !== env.WA_PHONE_NUMBER_ID) continue;
+
+      // Messages the doctor/staff sent from the WhatsApp Business app (coexistence echoes)
+      if (change.field === "smb_message_echoes") {
+        for (const m of v.message_echoes || []) {
+          const phone = m.to;
+          await saveMessage(env, { id: m.id, phone, direction: "out", author: "doctor", type: m.type, text: extractText(m), ts: num(m.timestamp) });
+          const hours = Number(env.HUMAN_TAKEOVER_HOURS || 12);
+          await env.DB.prepare("UPDATE contacts SET bot_paused_until=?, unread=0 WHERE phone=?").bind(now() + hours * 3600, phone).run();
+        }
+        continue;
+      }
+      if (change.field !== "messages") continue;
+
+      const names = {};
+      for (const c of v.contacts || []) names[c.wa_id] = c.profile?.name || "";
+
+      for (const m of v.messages || []) {
+        const phone = m.from;
+        const fresh = await saveMessage(env, { id: m.id, phone, direction: "in", author: "customer", type: m.type, text: extractText(m), ts: num(m.timestamp) });
+        await upsertContact(env, phone, names[phone], num(m.timestamp));
+        if (!fresh) continue; // Meta retries — already handled
+        await autoReply(env, phone, m);
+      }
+    }
+  }
+}
+
+function extractText(m) {
+  switch (m.type) {
+    case "text": return m.text?.body || "";
+    case "button": return m.button?.text || "";
+    case "interactive": return m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || "";
+    case "image": return "[صورة] " + (m.image?.caption || "");
+    case "video": return "[فيديو] " + (m.video?.caption || "");
+    case "document": return "[ملف] " + (m.document?.filename || m.document?.caption || "");
+    case "audio": return "[رسالة صوتية]";
+    case "sticker": return "[ستيكر]";
+    case "location": return "[لوكيشن]";
+    case "reaction": return "[رياكشن " + (m.reaction?.emoji || "") + "]";
+    default: return `[${m.type}]`;
+  }
+}
+
+// ---------------- Auto-reply ----------------
+async function autoReply(env, phone, m) {
+  if ((env.AUTO_REPLY || "on") !== "on") return;
+  if (m.type === "reaction") return;
+  const c = await env.DB.prepare("SELECT * FROM contacts WHERE phone=?").bind(phone).first();
+  if (!c || c.bot_disabled) return;
+  if (c.bot_paused_until && c.bot_paused_until > now()) return; // doctor is handling it
+  if (c.flag === "job" || c.flag === "vendor") return;
+
+  // Media / voice: one polite holding reply, then flag for a human
+  if (["audio", "image", "video", "document"].includes(m.type)) {
+    const recentAck = await env.DB.prepare(
+      "SELECT 1 FROM messages WHERE phone=? AND direction='out' AND author='bot' AND ts>? LIMIT 1"
+    ).bind(phone, now() - 1800).first();
+    await setFlag(env, phone, m.type === "audio" ? "voice" : "medical", "مريض بعت " + extractText(m));
+    if (!recentAck) {
+      const msg = m.type === "audio"
+        ? "وصلتني رسالتك 🌸 هسمعها وأرجعلك حالًا، ولو تقدر تكتبلي استفسارك يبقى أسرع"
+        : "وصلتني 🌸 هعرضها على الدكتور ويرد على حضرتك بنفسه أول ما يكون متاح، وتحب أحجزلك كشف قريب عشان يشوف الحالة؟";
+      await sendText(env, phone, msg, "bot");
+    }
+    return;
+  }
+
+  const history = await env.DB.prepare(
+    "SELECT direction, author, text FROM messages WHERE phone=? ORDER BY ts DESC, rowid DESC LIMIT 14"
+  ).bind(phone).all();
+  const convo = (history.results || []).reverse()
+    .map((r) => `${r.direction === "in" ? "المريض" : r.author === "doctor" ? "الدكتور" : "السكرتيرة"}: ${r.text}`)
+    .join("\n");
+
+  const userPrompt = `اسم المريض على واتساب: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة من المريض بصيغة JSON المطلوبة.`;
+  let decision;
+  try { decision = await askModel(env, userPrompt); } catch (e) { console.error("model", e?.stack || e); }
+  if (!decision) {
+    await setFlag(env, phone, "needs_human", "الذكاء الاصطناعي ماردّش");
+    return;
+  }
+  if (decision.flag) await setFlag(env, phone, decision.flag, decision.category || "");
+  if (decision.action !== "reply" || !decision.reply?.trim()) return;
+  await markRead(env, m.id);
+  await sendText(env, phone, decision.reply.trim(), "bot");
+}
+
+async function askModel(env, userPrompt) {
+  let text;
+  if (env.ANTHROPIC_API_KEY) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({ model: env.ANTHROPIC_MODEL || "claude-haiku-5-5", max_tokens: 400, system: CLINIC_RULES, messages: [{ role: "user", content: userPrompt }] }),
+    });
+    if (!r.ok) throw new Error("anthropic " + r.status + " " + (await r.text()));
+    const j = await r.json();
+    text = (j.content || []).map((b) => b.text || "").join("");
+  } else {
+    const out = await env.AI.run(env.AI_MODEL || DEFAULT_MODEL, {
+      messages: [{ role: "system", content: CLINIC_RULES }, { role: "user", content: userPrompt }],
+      max_tokens: 400,
+      temperature: 0.4,
+    });
+    text = typeof out?.response === "string" ? out.response : JSON.stringify(out?.response ?? "");
+  }
+  return parseDecision(text);
+}
+
+export function parseDecision(text) {
+  if (!text) return null;
+  const start = text.indexOf("{"), end = text.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  try {
+    const d = JSON.parse(text.slice(start, end + 1));
+    const allowedFlags = ["", "booking", "medical", "urgent", "job", "vendor", "complaint"];
+    return {
+      action: d.action === "reply" ? "reply" : "skip",
+      category: String(d.category || ""),
+      flag: allowedFlags.includes(d.flag) ? d.flag : "",
+      reply: String(d.reply || ""),
+    };
+  } catch { return null; }
+}
+
+// ---------------- WhatsApp API ----------------
+async function sendText(env, to, body, author) {
+  const r = await fetch(`${GRAPH}/${env.WA_PHONE_NUMBER_ID}/messages`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body, preview_url: true } }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("send failed " + r.status + " " + JSON.stringify(j));
+  const id = j.messages?.[0]?.id || "local-" + crypto.randomUUID();
+  await saveMessage(env, { id, phone: to, direction: "out", author, type: "text", text: body, ts: now() });
+  return id;
+}
+
+async function markRead(env, messageId) {
+  await fetch(`${GRAPH}/${env.WA_PHONE_NUMBER_ID}/messages`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: messageId }),
+  }).catch(() => {});
+}
+
+// ---------------- Storage ----------------
+async function saveMessage(env, m) {
+  const r = await env.DB.prepare(
+    "INSERT OR IGNORE INTO messages (id, phone, direction, author, type, text, ts) VALUES (?,?,?,?,?,?,?)"
+  ).bind(m.id, m.phone, m.direction, m.author, m.type || "text", m.text || "", m.ts || now()).run();
+  const inserted = (r.meta?.changes || 0) > 0;
+  if (inserted) {
+    await env.DB.prepare(
+      "INSERT INTO contacts (phone, last_ts, unread) VALUES (?,?,?) ON CONFLICT(phone) DO UPDATE SET last_ts=excluded.last_ts, unread=CASE WHEN ?='in' THEN unread+1 ELSE 0 END"
+    ).bind(m.phone, m.ts || now(), m.direction === "in" ? 1 : 0, m.direction).run();
+  }
+  return inserted;
+}
+
+async function upsertContact(env, phone, name, ts) {
+  if (name) await env.DB.prepare("UPDATE contacts SET name=? WHERE phone=?").bind(name, phone).run();
+}
+
+async function setFlag(env, phone, flag, note) {
+  if (!flag) return;
+  await env.DB.prepare("UPDATE contacts SET flag=?, flag_note=?, flag_ts=? WHERE phone=?").bind(flag, note || "", now(), phone).run();
+}
+
+// ---------------- MCP (for Claude) ----------------
+const TOOLS = [
+  {
+    name: "whatsapp_inbox",
+    description: "List recent WhatsApp conversations of Ivory Dental Clinic, newest first, with unread counts, flags (booking, medical, urgent, job, vendor, complaint, voice, needs_human) and whether the auto-reply bot is paused for each.",
+    inputSchema: { type: "object", properties: { limit: { type: "integer", default: 20 }, only_flagged: { type: "boolean", default: false }, only_unread: { type: "boolean", default: false } } },
+  },
+  {
+    name: "whatsapp_read",
+    description: "Read the last messages of one conversation (oldest first). Marks it as read in the inbox.",
+    inputSchema: { type: "object", properties: { phone: { type: "string", description: "Customer number, digits only with country code, e.g. 2010xxxxxxx" }, limit: { type: "integer", default: 30 } }, required: ["phone"] },
+  },
+  {
+    name: "whatsapp_send",
+    description: "Send a text message from the clinic WhatsApp number to a customer. Only works within 24h of the customer's last message.",
+    inputSchema: { type: "object", properties: { phone: { type: "string" }, text: { type: "string" } }, required: ["phone", "text"] },
+  },
+  {
+    name: "whatsapp_bot",
+    description: "Control the auto-reply bot for one conversation: mode 'on', 'off' (permanently for this contact) or 'pause' for N hours.",
+    inputSchema: { type: "object", properties: { phone: { type: "string" }, mode: { type: "string", enum: ["on", "off", "pause"] }, hours: { type: "integer", default: 12 } }, required: ["phone", "mode"] },
+  },
+  {
+    name: "whatsapp_resolve_flag",
+    description: "Clear the flag on a conversation after it has been handled.",
+    inputSchema: { type: "object", properties: { phone: { type: "string" } }, required: ["phone"] },
+  },
+  {
+    name: "clinic_rules",
+    description: "Get the clinic's secretary rules, prices, hours and tone. Read this before replying to customers.",
+    inputSchema: { type: "object", properties: {} },
+  },
+];
+
+async function handleMcp(request, env) {
+  if (request.method === "GET") return new Response("method not allowed", { status: 405 });
+  if (request.method === "DELETE") return new Response(null, { status: 204 });
+  if (request.method !== "POST") return new Response("method not allowed", { status: 405 });
+  let msg;
+  try { msg = await request.json(); } catch { return rpcError(null, -32700, "parse error"); }
+  if (Array.isArray(msg)) {
+    const out = [];
+    for (const m of msg) { const r = await rpc(m, env); if (r) out.push(r); }
+    return out.length ? json(out) : new Response(null, { status: 202 });
+  }
+  const r = await rpc(msg, env);
+  return r ? json(r) : new Response(null, { status: 202 });
+}
+
+async function rpc(msg, env) {
+  const { id, method, params } = msg || {};
+  if (id === undefined || id === null) return null; // notification
+  try {
+    if (method === "initialize") {
+      return ok(id, {
+        protocolVersion: params?.protocolVersion || "2025-06-18",
+        capabilities: { tools: {} },
+        serverInfo: { name: "ivory-whatsapp", version: "1.0.0" },
+        instructions: "WhatsApp secretary tools for Ivory Dental Clinic. Call clinic_rules first, follow its rules and tone, and never reply to job/vendor messages.",
+      });
+    }
+    if (method === "ping") return ok(id, {});
+    if (method === "tools/list") return ok(id, { tools: TOOLS });
+    if (method === "tools/call") {
+      const out = await callTool(params?.name, params?.arguments || {}, env);
+      return ok(id, { content: [{ type: "text", text: typeof out === "string" ? out : JSON.stringify(out, null, 2) }] });
+    }
+    return { jsonrpc: "2.0", id, error: { code: -32601, message: "method not found" } };
+  } catch (e) {
+    return ok(id, { isError: true, content: [{ type: "text", text: "Error: " + (e?.message || String(e)) }] });
+  }
+}
+
+async function callTool(name, a, env) {
+  const phone = a.phone ? String(a.phone).replace(/\D/g, "") : "";
+  switch (name) {
+    case "clinic_rules": return CLINIC_RULES;
+    case "whatsapp_inbox": {
+      const where = [];
+      if (a.only_flagged) where.push("flag IS NOT NULL AND flag<>''");
+      if (a.only_unread) where.push("unread>0");
+      const sql = `SELECT c.phone, c.name, c.unread, c.flag, c.flag_note, c.bot_disabled, c.bot_paused_until, c.last_ts,
+        (SELECT text FROM messages m WHERE m.phone=c.phone ORDER BY ts DESC, rowid DESC LIMIT 1) AS last_text,
+        (SELECT author FROM messages m WHERE m.phone=c.phone ORDER BY ts DESC, rowid DESC LIMIT 1) AS last_author
+        FROM contacts c ${where.length ? "WHERE " + where.join(" AND ") : ""} ORDER BY last_ts DESC LIMIT ?`;
+      const r = await env.DB.prepare(sql).bind(Math.min(Number(a.limit) || 20, 100)).all();
+      return (r.results || []).map((x) => ({
+        phone: x.phone, name: x.name, unread: x.unread, flag: x.flag || "", flag_note: x.flag_note || "",
+        bot: x.bot_disabled ? "off" : x.bot_paused_until > now() ? `paused until ${iso(x.bot_paused_until)}` : "on",
+        last_message: x.last_text, last_from: x.last_author, last_time: iso(x.last_ts),
+      }));
+    }
+    case "whatsapp_read": {
+      if (!phone) throw new Error("phone required");
+      const r = await env.DB.prepare("SELECT author, type, text, ts FROM messages WHERE phone=? ORDER BY ts DESC, rowid DESC LIMIT ?")
+        .bind(phone, Math.min(Number(a.limit) || 30, 200)).all();
+      await env.DB.prepare("UPDATE contacts SET unread=0 WHERE phone=?").bind(phone).run();
+      return (r.results || []).reverse().map((x) => ({ from: x.author, time: iso(x.ts), text: x.text }));
+    }
+    case "whatsapp_send": {
+      if (!phone || !a.text) throw new Error("phone and text required");
+      const last = await env.DB.prepare("SELECT MAX(ts) AS t FROM messages WHERE phone=? AND direction='in'").bind(phone).first();
+      if (!last?.t || now() - last.t > 24 * 3600) throw new Error("Outside the 24h window: the customer has not messaged in the last 24 hours, so WhatsApp only allows approved templates.");
+      const id = await sendText(env, phone, String(a.text), "claude");
+      return { sent: true, id };
+    }
+    case "whatsapp_bot": {
+      if (!phone) throw new Error("phone required");
+      if (a.mode === "on") await env.DB.prepare("UPDATE contacts SET bot_disabled=0, bot_paused_until=0 WHERE phone=?").bind(phone).run();
+      else if (a.mode === "off") await env.DB.prepare("UPDATE contacts SET bot_disabled=1 WHERE phone=?").bind(phone).run();
+      else await env.DB.prepare("UPDATE contacts SET bot_paused_until=? WHERE phone=?").bind(now() + (Number(a.hours) || 12) * 3600, phone).run();
+      return { ok: true, phone, mode: a.mode };
+    }
+    case "whatsapp_resolve_flag": {
+      await env.DB.prepare("UPDATE contacts SET flag='', flag_note='' WHERE phone=?").bind(phone).run();
+      return { ok: true };
+    }
+    default: throw new Error("unknown tool " + name);
+  }
+}
+
+// ---------------- helpers ----------------
+const now = () => Math.floor(Date.now() / 1000);
+const num = (s) => Number(s) || now();
+const iso = (t) => (t ? new Date(t * 1000).toLocaleString("en-GB", { timeZone: "Africa/Cairo" }) : "");
+const json = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json" } });
+const ok = (id, result) => ({ jsonrpc: "2.0", id, result });
+const rpcError = (id, code, message) => json({ jsonrpc: "2.0", id, error: { code, message } });
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+async function validSignature(raw, header, secret) {
+  if (!secret || !header || !header.startsWith("sha256=")) return false;
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
+  const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return timingSafeEqual(hex, header.slice(7));
+}
