@@ -1,0 +1,21 @@
+name = "ivory-whatsapp"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ivory-whatsapp"
+database_id = "e1b38d79-3905-442a-9b32-a6851f504326"
+
+[vars]
+WA_PHONE_NUMBER_ID = "1059274310599409"
+AUTO_REPLY = "on"
+HUMAN_TAKEOVER_HOURS = "12"
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+[observability]
+enabled = true
