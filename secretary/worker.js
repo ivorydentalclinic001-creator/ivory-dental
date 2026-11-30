@@ -395,7 +395,7 @@ async function rpc(msg, env) {
 }
 
 async function callTool(name, a, env) {
-  const phone = a.phone ? String(a.phone).replace(/\D/g, "") : "";
+  const phone = a.phone ? (/^(fb|ig|fbc|igc):/.test(String(a.phone)) ? String(a.phone).trim() : String(a.phone).replace(/\D/g, "")) : "";
   switch (name) {
     case "clinic_rules": return CLINIC_RULES;
     case "whatsapp_inbox": {
@@ -548,6 +548,7 @@ async function doctorTookOver(env, key, text, mid) {
 
 async function processSocial(body, env) {
   const ig = body.object === "instagram";
+  console.log("social", body.object, JSON.stringify(body.entry?.map((e) => ({ m: (e.messaging || []).map((x) => ({ s: x.sender?.id, echo: !!x.message?.is_echo, app: x.message?.app_id })), c: (e.changes || []).map((c) => ({ f: c.field, item: c.value?.item, verb: c.value?.verb, from: c.value?.from?.id })) }))));
   for (const entry of body.entry || []) {
     const ownId = String(entry.id);
     // Direct messages (Messenger / Instagram)
@@ -555,9 +556,13 @@ async function processSocial(body, env) {
       const m = ev.message;
       if (!m || m.is_deleted) continue;
       if (m.is_echo) {
-        // Sent by the page: ours (bot) or the doctor typing in the inbox
+        // Sent by the page: ours (bot), Meta's own instant auto-replies, or the doctor typing in the inbox
         if (String(m.app_id || "") === String(env.FB_APP_ID || "")) continue;
-        await doctorTookOver(env, (ig ? "ig:" : "fb:") + ev.recipient.id, m.text, m.mid);
+        const key0 = (ig ? "ig:" : "fb:") + ev.recipient.id;
+        const lastIn = await env.DB.prepare("SELECT MAX(ts) t FROM messages WHERE phone=? AND direction='in'").bind(key0).first();
+        const echoTs = Math.floor((ev.timestamp || Date.now()) / 1000);
+        if (lastIn?.t && echoTs - lastIn.t <= 45) { console.log("auto-reply echo ignored", key0); continue; } // Meta automation, not a human
+        await doctorTookOver(env, key0, m.text, m.mid);
         continue;
       }
       if (String(ev.sender?.id) === ownId) continue;
