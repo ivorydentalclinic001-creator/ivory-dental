@@ -648,6 +648,8 @@ async function pollComments(env) {
   const out = { fb: 0, ig: 0 };
   const fb = await g(`${env.FB_PAGE_ID}/feed?limit=25&fields=id,comments.order(reverse_chronological).limit(15){id,from{id,name},message,created_time,comments.limit(10){from{id}}}`);
   if (fb.error) out.fbError = fb.error.message;
+  out.fbPosts = (fb.data || []).length; out.fbSeen = (fb.data || []).reduce((n, p) => n + (p.comments?.data?.length || 0), 0);
+  out.fbLatest = (fb.data || []).flatMap((p) => p.comments?.data || []).sort((a, b) => Date.parse(b.created_time) - Date.parse(a.created_time)).slice(0, 2).map((c) => [c.created_time, c.from?.id ? "from" : "nofrom", (c.message || "").slice(0, 30)]);
   for (const post of fb.data || []) for (const c of post.comments?.data || []) {
     if (!c.message || Date.parse(c.created_time) < since) continue;
     if (String(c.from?.id || "") === String(env.FB_PAGE_ID)) continue;
