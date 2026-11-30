@@ -528,6 +528,15 @@ async function adminGraph(op, id, env) {
     const last = await env.DB.prepare("SELECT id, type FROM messages WHERE phone=? AND direction='in' ORDER BY ts DESC LIMIT 1").bind(key).first();
     if (last) await autoReply(env, key, { id: last.id, type: last.type });
     out.ok = true;
+  } else if (op === "stagevideo") {
+    // Unpublished page video (never shown publicly) so the screencast is reachable from Meta's own CDN
+    const t = await pageToken(env);
+    if (id && /^\d+$/.test(id)) {
+      out.video = await (await fetch(`${GRAPH}/${id}?fields=source,status`, { headers: { authorization: `Bearer ${t}` } })).json();
+    } else {
+      const form = new URLSearchParams({ file_url: "https://raw.githubusercontent.com/ivorydentalclinic001-creator/ivory-dental/main/review/screencast.mp4", published: "false", title: "App Review screencast" });
+      out.video = await (await fetch(`${GRAPH}/${env.FB_PAGE_ID}/videos`, { method: "POST", headers: { authorization: `Bearer ${t}` }, body: form })).json();
+    }
   } else if (op === "poll") {
     out.poll = await pollComments(env);
   } else if (op === "subpage") {
