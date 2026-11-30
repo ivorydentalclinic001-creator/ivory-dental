@@ -478,6 +478,15 @@ async function adminGraph(op, id, env) {
     const pg = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: { authorization: `Bearer ${t}` } })).json();
     out.page = await pg(`${env.FB_PAGE_ID}?fields=name,instagram_business_account{id,username}`);
     out.subscribed = await pg(`${env.FB_PAGE_ID}/subscribed_apps`);
+  } else if (op === "appsubs") {
+    const at = `${env.FB_APP_ID}|${env.WA_APP_SECRET}`;
+    const cb = "https://ivory-whatsapp.ivorydentalclinic001.workers.dev/webhook";
+    for (const [object, fields] of [["page", "messages,message_echoes,feed"], ["instagram", "messages,comments"]]) {
+      const form = new URLSearchParams({ object, callback_url: cb, fields, verify_token: env.WA_VERIFY_TOKEN, include_values: "true", access_token: at });
+      out[object] = await (await fetch(`${GRAPH}/${env.FB_APP_ID}/subscriptions`, { method: "POST", body: form })).json();
+    }
+    out.list = await (await fetch(`${GRAPH}/${env.FB_APP_ID}/subscriptions?access_token=${encodeURIComponent(at)}`)).json();
+    if (out.list?.data) out.list = out.list.data.map((x) => ({ object: x.object, active: x.active, fields: (x.fields || []).map((f) => f.name) }));
   } else if (op === "subpage") {
     out.result = await graphPost(env, `${env.FB_PAGE_ID}/subscribed_apps?subscribed_fields=messages,message_echoes,feed`, {});
   } else if (op === "sub" && /^\d+$/.test(id || "")) {
