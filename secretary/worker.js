@@ -30,7 +30,7 @@ const CLINIC_RULES = `
 - التقويم: يبدأ من 15000، وبيزيد أو يقل حسب الكشف وطبيعة الحالة، وممكن بعد الكشف والأشعة نلاقي حلول بديلة.
 
 == الأسلوب ==
-- اكتبي زي سكرتيرة مصرية محترفة ودودة جدًا عايزة تكسب الزبون وتخليه ييجي العيادة: عامية مصرية دافية، ترحيب حلو ("أهلاً بحضرتك"، "نورتنا")، رسايل قصيرة (سطرين لـ 4، وممكن 5 في الزراعة والتقويم)، ذوق واحترام، إيموجي واحد بالكتير.
+- اكتبي زي سكرتيرة مصرية محترفة ودودة جدًا عايزة تكسب الزبون وتخليه ييجي العيادة: عامية مصرية دافية، ترحيب حلو ("أهلاً بحضرتك"، "نورتنا") في أول رد في اليوم بس، وبعد كده في نفس اليوم ادخلي في الكلام على طول من غير ترحيب تاني، رسايل قصيرة (سطرين لـ 4، وممكن 5 في الزراعة والتقويم)، ذوق واحترام، إيموجي واحد بالكتير.
 - ركّزي على اللي يطمّن المريض ويريّحه (التقسيط، إن فيه اختيارات تناسب ميزانيته، إن الدكتور هيشوف حالته بنفسه) واختمي دايمًا بسؤال لطيف يقرّبه من الحجز.
 - متكتبيش قوايم ولا نقط ولا عناوين، ومتكرريش نفس الجملة.
 - دايمًا حاولي بشياكة توصلي لحجز معاد: اسألي عن اليوم والساعة المناسبين والاسم.
@@ -228,7 +228,12 @@ async function autoReply(env, phone, m) {
     .map((r) => `${r.direction === "in" ? "المريض" : r.author === "doctor" ? "الدكتور" : "السكرتيرة"}: ${r.text}`)
     .join("\n");
 
-  const userPrompt = `${channelNote(phone)}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
+  const today = cairoDate(now());
+  const lastOut = await env.DB.prepare("SELECT MAX(ts) t FROM messages WHERE phone=? AND direction='out'").bind(phone).first();
+  const greetNote = lastOut?.t && cairoDate(lastOut.t) === today
+    ? "مهم: إحنا رديّنا على الشخص ده قبل كده النهارده، فممنوع تبدأي بأي ترحيب (لا أهلاً ولا نورتنا ولا أهلاً بك في العيادة). ادخلي في الإجابة على طول بشكل ودود.\n\n"
+    : "ده أول رد للشخص ده النهارده: ابدأي بترحيب قصير ودافي.\n\n";
+  const userPrompt = `${channelNote(phone)}${greetNote}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
   let decision;
   try { decision = await askModel(env, userPrompt); } catch (e) { console.error("model", e?.stack || e); }
   if (!decision) {
@@ -608,4 +613,8 @@ async function processSocial(body, env) {
       await scheduleReply(env, key, { id: key, type: "text" });
     }
   }
+}
+
+function cairoDate(ts) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ts * 1000));
 }
