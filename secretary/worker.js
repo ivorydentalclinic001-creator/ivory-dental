@@ -496,6 +496,12 @@ async function adminGraph(op, id, env) {
     }
     out.list = await (await fetch(`${GRAPH}/${env.FB_APP_ID}/subscriptions?access_token=${encodeURIComponent(at)}`)).json();
     if (out.list?.data) out.list = out.list.data.map((x) => ({ object: x.object, active: x.active, fields: (x.fields || []).map((f) => f.name) }));
+  } else if (op === "reply" && id) {
+    const key = decodeURIComponent(id);
+    await env.DB.prepare("UPDATE contacts SET bot_paused_until=NULL WHERE phone=?").bind(key).run();
+    const last = await env.DB.prepare("SELECT id, type FROM messages WHERE phone=? AND direction='in' ORDER BY ts DESC LIMIT 1").bind(key).first();
+    if (last) await autoReply(env, key, { id: last.id, type: last.type });
+    out.ok = true;
   } else if (op === "subpage") {
     out.result = await graphPost(env, `${env.FB_PAGE_ID}/subscribed_apps?subscribed_fields=messages,message_echoes,feed`, {});
   } else if (op === "sub" && /^\d+$/.test(id || "")) {
@@ -568,6 +574,9 @@ async function processSocial(body, env) {
         // Sent by the page: ours (bot), Meta's own instant auto-replies, or the doctor typing in the inbox
         if (String(m.app_id || "") === String(env.FB_APP_ID || "")) continue;
         const key0 = (ig ? "ig:" : "fb:") + ev.recipient.id;
+        // Our own bot reply coming back as an echo (Instagram echoes carry no app_id)
+        const mine = await env.DB.prepare("SELECT 1 FROM messages WHERE id=? OR (phone=? AND author='bot' AND text=? AND ts>?) LIMIT 1").bind(m.mid || "", key0, m.text || "", now() - 600).first();
+        if (mine) continue;
         const lastIn = await env.DB.prepare("SELECT MAX(ts) t FROM messages WHERE phone=? AND direction='in'").bind(key0).first();
         const echoTs = Math.floor((ev.timestamp || Date.now()) / 1000);
         if (lastIn?.t && echoTs - lastIn.t <= 45) { console.log("auto-reply echo ignored", key0); continue; } // Meta automation, not a human
