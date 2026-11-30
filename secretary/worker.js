@@ -24,9 +24,10 @@ const CLINIC_RULES = `
 - نايت جارد: يبدأ من 800
 - خلع عادي: يبدأ من 300
 - فينير: سعره بيتحدد بعد الكشف (متقوليش رقم)
-- زراعة الأسنان: الزرعة لوحدها بتبدأ من 6500 لحد 10000 جنيه حسب "السيستم"، والسيستم يعني شركة الزرعة نفسها: عندنا أكتر من شركة زرعات بجودات وأسعار مختلفة، واختيار الشركة بيكون أساسًا حسب الميزانية اللي تريّح المريض، والدكتور بيرشّح الأنسب للحالة بعد الكشف والأشعة.
-  التقسيط في الزراعة على 4 دفعات مريحة: الزرعة 50% أول زيارة بعد الاتفاق و50% يوم الزراعة، والتركيبة 50% يوم الـ scan والباقي يوم التركيب.
-  مثال لرد كويس على "الزراعة بكام؟" (أول مرة في المحادثة): "أهلاً بحضرتك 🌸 الزرعة عندنا بتبدأ من 6500 لحد 10000 جنيه، والفرق بيكون حسب شركة الزرعة، وعندنا أكتر من شركة عشان نلاقي اللي يناسب ميزانية حضرتك بالظبط. وكمان ممكن تقسّطها على 4 دفعات مريحة. الأحسن تشرّفنا كشف والدكتور يشوف الأشعة ويقولك الأنسب ليك، تحب أحجزلك يوم إيه؟" (ومع الست: تحبي أحجزلِك يوم إيه؟)
+- زراعة الأسنان: سعر الزرعة نفسها (الجزء اللي بيتزرع في العضم) بيبدأ من 6500 لحد 10000 جنيه حسب "السيستم"، والسيستم يعني شركة الزرعة نفسها: عندنا أكتر من شركة زرعات بجودات وأسعار مختلفة، واختيار الشركة بيكون أساسًا حسب الميزانية اللي تريّح المريض، والدكتور بيرشّح الأنسب للحالة بعد الكشف والأشعة.
+  مهم جدًا: السعر ده للزرعة بس، والتركيبة (السنة اللي بتتركب فوق الزرعة) حسابها لوحدها (زيركون من 2000 أو سيراميك من 1500). لازم توضحي ده في أي رد فيه سعر الزراعة عشان المريض ميتفاجئش.
+  التقسيط على 4 دفعات: دفعتين للزرعة (50% أول زيارة بعد الاتفاق و50% يوم الزراعة)، ودفعتين للتركيبة اللي فوقها (50% يوم الـ scan والباقي يوم التركيب). وضّحي إن سعر الزرعة بيتدفع على دفعتين، والتركيبة على دفعتين تانيين.
+  مثال لرد كويس على "الزراعة بكام؟" (أول مرة في المحادثة): "أهلاً بحضرتك 🌸 الزرعة نفسها عندنا بتبدأ من 6500 لحد 10000 جنيه حسب شركة الزرعة، وعندنا أكتر من شركة عشان نلاقي اللي يناسب ميزانية حضرتك. السعر ده بيتقسّط على دفعتين، والتركيبة اللي بتتركب فوق الزرعة حسابها لوحدها (زيركون من 2000) وبتتقسط هي كمان على دفعتين. الأحسن تشرّفنا كشف والدكتور يشوف الأشعة ويقولك الأنسب ليك، تحب أحجزلك يوم إيه؟" (ومع الست: تحبي أحجزلِك يوم إيه؟)
 - التقويم: يبدأ من 15000، وبيزيد أو يقل حسب الكشف وطبيعة الحالة، وممكن بعد الكشف والأشعة نلاقي حلول بديلة.
 
 == الأسلوب ==
@@ -211,6 +212,11 @@ async function autoReply(env, phone, m) {
   if (!c || c.bot_disabled) return;
   if (c.bot_paused_until && c.bot_paused_until > now()) return; // doctor is handling it
   if (c.flag === "job" || c.flag === "vendor") return;
+  if (!c.gender && c.name) {
+    await ensureGender(env);
+    c.gender = await detectGender(env, c.name, null);
+    await env.DB.prepare("UPDATE contacts SET gender=? WHERE phone=?").bind(c.gender, phone).run();
+  }
 
   // Media / voice: one polite holding reply, then flag for a human
   if (["audio", "image", "video", "document"].includes(m.type)) {
@@ -242,7 +248,10 @@ async function autoReply(env, phone, m) {
   const recentBot = await env.DB.prepare("SELECT text FROM messages WHERE phone=? AND direction='out' ORDER BY ts DESC LIMIT 2").bind(phone).all();
   const askedBooking = (recentBot.results || []).some((r) => /تحجز|أحجزلك|احجزلك|نحجزلك|الحجز|معاد/.test(r.text || ""));
   const bookNote = askedBooking ? "مهم: إحنا عرضنا الحجز في آخر ردودنا، فمتسأليش عن الحجز ولا تختمي بـ\"تحب تحجز\" في الرد ده إلا لو هو اللي فتح موضوع الحجز أو المواعيد.\n\n" : "";
-  const userPrompt = `${channelNote(phone)}${greetNote}${bookNote}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
+  const genderNote = c.gender === "f" ? "الشخص ده ست (من اسمها أو صورتها): كلميها بصيغة المؤنث (تحبي، عايزة، ليكي، حضرتِك) إلا لو كلامها بيقول غير كده.\n\n"
+    : c.gender === "m" ? "الشخص ده راجل (من اسمه أو صورته): كلمه بصيغة المذكر (تحب، عايز، ليك) إلا لو كلامه بيقول غير كده.\n\n"
+    : "نوع الشخص مش معروف من الاسم ولا الصورة: اعرفيه من كلامه (عايز/عايزة) ولو مش واضح استخدمي صيغة محايدة بـ\"حضرتك\".\n\n";
+  const userPrompt = `${channelNote(phone)}${greetNote}${bookNote}${genderNote}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
   let decision;
   try { decision = await askModel(env, userPrompt); } catch (e) { console.error("model", e?.stack || e); }
   if (!decision) {
@@ -630,11 +639,54 @@ function cairoDate(ts) {
 }
 
 async function fetchSocialName(env, key, id, ig) {
-  const c = await env.DB.prepare("SELECT name FROM contacts WHERE phone=?").bind(key).first();
-  if (c?.name) return;
+  await ensureGender(env);
+  const c = await env.DB.prepare("SELECT name, gender FROM contacts WHERE phone=?").bind(key).first();
+  if (c?.name && c?.gender) return;
   const t = await pageToken(env);
-  const fields = ig ? "name,username" : "first_name,last_name,name";
+  const fields = ig ? "name,username,profile_pic" : "first_name,last_name,name,profile_pic";
   const j = await (await fetch(`${GRAPH}/${id}?fields=${fields}`, { headers: { authorization: `Bearer ${t}` } })).json();
   const name = j.name || [j.first_name, j.last_name].filter(Boolean).join(" ") || j.username || "";
-  if (name) await upsertContact(env, key, name, now());
+  if (name && !c?.name) await upsertContact(env, key, name, now());
+  if (!c?.gender) {
+    const g = await detectGender(env, [name, j.username].filter(Boolean).join(" / "), j.profile_pic);
+    await env.DB.prepare("UPDATE contacts SET gender=? WHERE phone=?").bind(g, key).run();
+  }
+}
+
+let genderReady = false;
+async function ensureGender(env) {
+  if (genderReady) return;
+  try { await env.DB.prepare("ALTER TABLE contacts ADD COLUMN gender TEXT").run(); } catch {}
+  genderReady = true;
+}
+
+// m / f / u — from the name (Arabic, English or Franco) first, then the profile photo
+export async function detectGender(env, name, pic) {
+  let g = "u";
+  if (name) {
+    try {
+      const out = await env.AI.run(env.AI_MODEL || DEFAULT_MODEL, {
+        messages: [
+          { role: "system", content: "You classify the likely gender of a person from their display name or username. Names may be Arabic, English or Arabic written in Latin letters (e.g. Mohamed, Aya, Mena, Hagar, Toka, Nour). Answer with exactly one letter: m (male), f (female) or u (unknown/ambiguous or a business/page name)." },
+          { role: "user", content: name },
+        ],
+        max_tokens: 3, temperature: 0,
+      });
+      const r = String(out?.response || "").trim().toLowerCase();
+      if (/^m/.test(r)) g = "m"; else if (/^f/.test(r)) g = "f";
+    } catch (e) { console.error("gender-name", e?.message); }
+  }
+  if (g === "u" && pic) {
+    try {
+      const buf = new Uint8Array(await (await fetch(pic)).arrayBuffer());
+      const out = await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", {
+        image: [...buf],
+        prompt: "Is the main person in this profile photo a man or a woman? If there is no clear single person, say unknown. Answer with one word: man, woman or unknown.",
+        max_tokens: 5,
+      });
+      const r = String(out?.description || out?.response || "").toLowerCase();
+      if (/woman|female|girl/.test(r)) g = "f"; else if (/\bman\b|male|boy/.test(r)) g = "m";
+    } catch (e) { console.error("gender-pic", e?.message); }
+  }
+  return g;
 }
