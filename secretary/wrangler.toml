@@ -15,7 +15,11 @@ database_id = "e1b38d79-3905-442a-9b32-a6851f504326"
 WA_PHONE_NUMBER_ID = "1059274310599409"
 AUTO_REPLY = "on"
 HUMAN_TAKEOVER_HOURS = "12"
+REPLY_DELAY = "60-180"
 AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 [observability]
 enabled = true
+
+[triggers]
+crons = ["* * * * *"]

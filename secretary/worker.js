@@ -83,7 +83,40 @@ export default {
       return new Response("error", { status: 500 });
     }
   },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runDueReplies(env).catch((e) => console.error("cron", e?.stack || e)));
+  },
 };
+
+// ---------------- Human-like delay (REPLY_DELAY = "60-180" seconds; cron runs every minute) ----------------
+let pendingReady = false;
+async function ensurePending(env) {
+  if (pendingReady) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS pending (phone TEXT PRIMARY KEY, msg_id TEXT, msg_type TEXT, due_ts INTEGER)").run();
+  pendingReady = true;
+}
+function delayRange(env) {
+  const [a, b] = String(env.REPLY_DELAY || "0").split("-").map(Number);
+  return [a || 0, Math.max(b || a || 0, a || 0)];
+}
+async function scheduleReply(env, phone, m) {
+  const [min, max] = delayRange(env);
+  if (max <= 0) return autoReply(env, phone, m);
+  await ensurePending(env);
+  const due = now() + min + Math.floor(Math.random() * (max - min + 1));
+  // several quick messages → one reply, timed from the first one
+  await env.DB.prepare(
+    "INSERT INTO pending (phone, msg_id, msg_type, due_ts) VALUES (?,?,?,?) ON CONFLICT(phone) DO UPDATE SET msg_id=excluded.msg_id, msg_type=excluded.msg_type"
+  ).bind(phone, m.id, m.type, due).run();
+}
+async function runDueReplies(env) {
+  await ensurePending(env);
+  const due = await env.DB.prepare("DELETE FROM pending WHERE due_ts<=? RETURNING phone, msg_id, msg_type").bind(now()).all();
+  for (const r of due.results || []) {
+    try { await autoReply(env, r.phone, { id: r.msg_id, type: r.msg_type }); }
+    catch (e) { console.error("reply", r.phone, e?.stack || e); }
+  }
+}
 
 // ---------------- Webhook ----------------
 function verifyWebhook(url, env) {
@@ -132,7 +165,7 @@ async function processPayload(body, env) {
         const fresh = await saveMessage(env, { id: m.id, phone, direction: "in", author: "customer", type: m.type, text: extractText(m), ts: num(m.timestamp) });
         await upsertContact(env, phone, names[phone], num(m.timestamp));
         if (!fresh) continue; // Meta retries — already handled
-        await autoReply(env, phone, m);
+        await scheduleReply(env, phone, m);
       }
     }
   }
