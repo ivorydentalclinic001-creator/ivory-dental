@@ -646,7 +646,7 @@ async function pollComments(env) {
   const g = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: { authorization: `Bearer ${t}` } })).json();
   const since = Date.now() - 6 * 3600_000;
   const out = { fb: 0, ig: 0 };
-  const fb = await g(`${env.FB_PAGE_ID}/feed?limit=8&fields=id,comments.order(reverse_chronological).limit(15){id,from{id,name},message,created_time,comments.limit(10){from{id}}}`);
+  const fb = await g(`${env.FB_PAGE_ID}/feed?limit=25&fields=id,comments.order(reverse_chronological).limit(15){id,from{id,name},message,created_time,comments.limit(10){from{id}}}`);
   if (fb.error) out.fbError = fb.error.message;
   for (const post of fb.data || []) for (const c of post.comments?.data || []) {
     if (!c.message || Date.parse(c.created_time) < since) continue;
@@ -658,7 +658,7 @@ async function pollComments(env) {
   const pg = await g(`${env.FB_PAGE_ID}?fields=instagram_business_account`);
   const igId = pg.instagram_business_account?.id;
   if (igId) {
-    const ig = await g(`${igId}/media?limit=8&fields=id,comments.limit(15){id,text,username,timestamp,from,replies{username}}`);
+    const ig = await g(`${igId}/media?limit=25&fields=id,comments.limit(15){id,text,username,timestamp,from,replies{username}}`);
     if (ig.error) out.igError = ig.error.message;
     for (const m of ig.data || []) for (const c of m.comments?.data || []) {
       if (!c.text || Date.parse(c.timestamp) < since) continue;
