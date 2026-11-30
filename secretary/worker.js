@@ -104,6 +104,13 @@ function delayRange(env) {
 async function scheduleReply(env, phone, m) {
   const [min, max] = delayRange(env);
   if (max <= 0) return autoReply(env, phone, m);
+  // Ongoing conversation (we already answered in the last 24h): reply right away. Only the first message of a new conversation waits.
+  const answered = await env.DB.prepare("SELECT 1 FROM messages WHERE phone=? AND direction='out' AND ts>? LIMIT 1").bind(phone, now() - 86400).first();
+  if (answered) {
+    await ensurePending(env);
+    await env.DB.prepare("DELETE FROM pending WHERE phone=?").bind(phone).run();
+    return autoReply(env, phone, m);
+  }
   await ensurePending(env);
   const due = now() + min + Math.floor(Math.random() * (max - min + 1));
   // several quick messages → one reply, timed from the first one
