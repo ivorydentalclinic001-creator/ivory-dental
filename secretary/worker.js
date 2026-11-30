@@ -140,6 +140,7 @@ async function receiveWebhook(request, env, ctx) {
 }
 
 async function processPayload(body, env) {
+  if (body.object === "page" || body.object === "instagram") return processSocial(body, env);
   for (const entry of body.entry || []) {
     for (const change of entry.changes || []) {
       const v = change.value || {};
@@ -218,7 +219,7 @@ async function autoReply(env, phone, m) {
     .map((r) => `${r.direction === "in" ? "المريض" : r.author === "doctor" ? "الدكتور" : "السكرتيرة"}: ${r.text}`)
     .join("\n");
 
-  const userPrompt = `اسم المريض على واتساب: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة من المريض بصيغة JSON المطلوبة.`;
+  const userPrompt = `${channelNote(phone)}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
   let decision;
   try { decision = await askModel(env, userPrompt); } catch (e) { console.error("model", e?.stack || e); }
   if (!decision) {
@@ -227,8 +228,12 @@ async function autoReply(env, phone, m) {
   }
   if (decision.flag) await setFlag(env, phone, decision.flag, decision.category || "");
   if (decision.action !== "reply" || !decision.reply?.trim()) return;
+  let reply = decision.reply.trim();
+  // Public comments must never show prices
+  if (/^(fbc|igc):/.test(phone) && (/[0-9٠-٩]{3,}/.test(reply.replace(/01023682038|٠١٠٢٣٦٨٢٠٣٨/g, "")) || /جنيه|ج\.م|سعر|بكام/.test(reply)))
+    reply = "ابعتلنا رسالة على الصفحة أو واتساب 01023682038 وهنبعتلك كل التفاصيل 🌸";
   await markRead(env, m.id);
-  await sendText(env, phone, decision.reply.trim(), "bot");
+  await sendText(env, phone, reply, "bot");
 }
 
 async function askModel(env, userPrompt) {
@@ -271,6 +276,7 @@ export function parseDecision(text) {
 
 // ---------------- WhatsApp API ----------------
 async function sendText(env, to, body, author) {
+  if (/^(fb|ig|fbc|igc):/.test(to)) return sendSocial(env, to, body, author);
   const r = await fetch(`${GRAPH}/${env.WA_PHONE_NUMBER_ID}/messages`, {
     method: "POST",
     headers: { authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" },
@@ -284,6 +290,7 @@ async function sendText(env, to, body, author) {
 }
 
 async function markRead(env, messageId) {
+  if (!String(messageId || "").startsWith("wamid.")) return;
   await fetch(`${GRAPH}/${env.WA_PHONE_NUMBER_ID}/messages`, {
     method: "POST",
     headers: { authorization: `Bearer ${env.WA_TOKEN}`, "content-type": "application/json" },
@@ -466,8 +473,107 @@ async function adminGraph(op, id, env) {
   if (op === "check") {
     out.phone = await get(`${env.WA_PHONE_NUMBER_ID}?fields=display_phone_number,status,platform_type,is_on_biz_app,webhook_configuration`);
     for (const w of (id || "").split(",").filter(Boolean)) out["subs_" + w] = await get(`${w}/subscribed_apps`);
+  } else if (op === "page") {
+    const t = await pageToken(env).catch((e) => String(e));
+    const pg = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: { authorization: `Bearer ${t}` } })).json();
+    out.page = await pg(`${env.FB_PAGE_ID}?fields=name,instagram_business_account{id,username}`);
+    out.subscribed = await pg(`${env.FB_PAGE_ID}/subscribed_apps`);
+  } else if (op === "subpage") {
+    out.result = await graphPost(env, `${env.FB_PAGE_ID}/subscribed_apps?subscribed_fields=messages,message_echoes,feed`, {});
   } else if (op === "sub" && /^\d+$/.test(id || "")) {
     out.result = await (await fetch(`${GRAPH}/${id}/subscribed_apps`, { method: "POST", headers: auth })).json();
   } else return new Response("bad op", { status: 400 });
   return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json" } });
+}
+
+// ---------------- Facebook Page / Instagram (Messenger, IG DMs, comments) ----------------
+// Conversation keys: fb:<PSID>, ig:<IGSID>, fbc:<comment id>, igc:<comment id>
+function channelNote(key) {
+  if (key.startsWith("fbc:") || key.startsWith("igc:"))
+    return "ده كومنت عام على بوست (" + (key.startsWith("fbc:") ? "فيسبوك" : "إنستجرام") + "). ممنوع منعًا باتًا تذكري أي سعر أو رقم فلوس في الرد. رد قصير جدًا (سطر أو اتنين). لو بيسأل عن سعر أو تفاصيل: قوليله بلطف يبعتلنا رسالة على الصفحة أو واتساب 01023682038 وهنبعتله كل التفاصيل. لو مدح أو دعاء: اشكريه بلطف. لو سبام أو مش مفهوم أو شكوى: action=skip.\n\n";
+  if (key.startsWith("fb:")) return "القناة: رسايل ماسنجر صفحة العيادة على فيسبوك.\n\n";
+  if (key.startsWith("ig:")) return "القناة: رسايل إنستجرام الخاصة (DM).\n\n";
+  return "القناة: واتساب.\n\n";
+}
+
+let pageTokenCache = null;
+async function pageToken(env) {
+  if (env.PAGE_TOKEN) return env.PAGE_TOKEN;
+  if (pageTokenCache && pageTokenCache.exp > Date.now()) return pageTokenCache.t;
+  const j = await (await fetch(`${GRAPH}/${env.FB_PAGE_ID}?fields=access_token`, { headers: { authorization: `Bearer ${env.WA_TOKEN}` } })).json();
+  if (!j.access_token) throw new Error("no page token " + JSON.stringify(j));
+  pageTokenCache = { t: j.access_token, exp: Date.now() + 3600_000 };
+  return j.access_token;
+}
+
+async function graphPost(env, path, payload) {
+  const t = await pageToken(env);
+  const r = await fetch(`${GRAPH}/${path}`, { method: "POST", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error("graph " + path + " " + r.status + " " + JSON.stringify(j));
+  return j;
+}
+
+async function sendSocial(env, key, body, author) {
+  const [ch, id] = [key.slice(0, key.indexOf(":")), key.slice(key.indexOf(":") + 1)];
+  let j;
+  if (ch === "fb" || ch === "ig") j = await graphPost(env, "me/messages", { recipient: { id }, messaging_type: "RESPONSE", message: { text: body } });
+  else if (ch === "fbc") j = await graphPost(env, `${id}/comments`, { message: body });
+  else if (ch === "igc") j = await graphPost(env, `${id}/replies`, { message: body });
+  const mid = j?.message_id || j?.id || "local-" + crypto.randomUUID();
+  await saveMessage(env, { id: mid, phone: key, direction: "out", author, type: "text", text: body, ts: now() });
+  return mid;
+}
+
+function socialType(m) {
+  const a = m.attachments?.[0]?.type;
+  if (!a) return "text";
+  return { image: "image", video: "video", audio: "audio", file: "document" }[a] || "sticker";
+}
+
+async function doctorTookOver(env, key, text, mid) {
+  await saveMessage(env, { id: mid || "doc-" + crypto.randomUUID(), phone: key, direction: "out", author: "doctor", type: "text", text: text || "", ts: now() });
+  const hours = Number(env.HUMAN_TAKEOVER_HOURS || 12);
+  await env.DB.prepare("UPDATE contacts SET bot_paused_until=? WHERE phone=?").bind(now() + hours * 3600, key).run();
+}
+
+async function processSocial(body, env) {
+  const ig = body.object === "instagram";
+  for (const entry of body.entry || []) {
+    const ownId = String(entry.id);
+    // Direct messages (Messenger / Instagram)
+    for (const ev of entry.messaging || []) {
+      const m = ev.message;
+      if (!m || m.is_deleted) continue;
+      if (m.is_echo) {
+        // Sent by the page: ours (bot) or the doctor typing in the inbox
+        if (String(m.app_id || "") === String(env.FB_APP_ID || "")) continue;
+        await doctorTookOver(env, (ig ? "ig:" : "fb:") + ev.recipient.id, m.text, m.mid);
+        continue;
+      }
+      if (String(ev.sender?.id) === ownId) continue;
+      const key = (ig ? "ig:" : "fb:") + ev.sender.id;
+      const type = socialType(m);
+      const text = m.text || (type === "text" ? "" : `[${type}]`);
+      const fresh = await saveMessage(env, { id: m.mid, phone: key, direction: "in", author: "customer", type, text, ts: Math.floor((ev.timestamp || Date.now()) / 1000) });
+      if (!fresh) continue;
+      await scheduleReply(env, key, { id: m.mid, type });
+    }
+    // Comments
+    for (const change of entry.changes || []) {
+      const v = change.value || {};
+      let key, text, from;
+      if (!ig && change.field === "feed" && v.item === "comment" && v.verb === "add") {
+        key = "fbc:" + v.comment_id; text = v.message || ""; from = v.from || {};
+      } else if (ig && change.field === "comments") {
+        key = "igc:" + v.id; text = v.text || ""; from = v.from || {};
+      } else continue;
+      if (String(from.id) === ownId || (ig && env.IG_USERNAME && from.username === env.IG_USERNAME)) continue; // our own reply
+      if (!text.trim()) continue;
+      const fresh = await saveMessage(env, { id: key, phone: key, direction: "in", author: "customer", type: "text", text, ts: now() });
+      if (!fresh) continue;
+      if (from.name || from.username) await upsertContact(env, key, from.name || from.username, now());
+      await scheduleReply(env, key, { id: key, type: "text" });
+    }
+  }
 }
