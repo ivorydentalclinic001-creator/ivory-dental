@@ -238,7 +238,10 @@ async function autoReply(env, phone, m) {
   const greetNote = lastOut?.t && cairoDate(lastOut.t) === today
     ? "مهم: إحنا رديّنا على الشخص ده قبل كده النهارده، فممنوع تبدأي بأي ترحيب (لا أهلاً ولا نورتنا ولا أهلاً بك في العيادة). ادخلي في الإجابة على طول بشكل ودود.\n\n"
     : "ده أول رد للشخص ده النهارده: ابدأي بترحيب قصير ودافي.\n\n";
-  const userPrompt = `${channelNote(phone)}${greetNote}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
+  const recentBot = await env.DB.prepare("SELECT text FROM messages WHERE phone=? AND direction='out' ORDER BY ts DESC LIMIT 2").bind(phone).all();
+  const askedBooking = (recentBot.results || []).some((r) => /تحجز|أحجزلك|احجزلك|نحجزلك|الحجز|معاد/.test(r.text || ""));
+  const bookNote = askedBooking ? "مهم: إحنا عرضنا الحجز في آخر ردودنا، فمتسأليش عن الحجز ولا تختمي بـ\"تحب تحجز\" في الرد ده إلا لو هو اللي فتح موضوع الحجز أو المواعيد.\n\n" : "";
+  const userPrompt = `${channelNote(phone)}${greetNote}${bookNote}اسم الشخص: ${c.name || "غير معروف"}\n\nالمحادثة (آخر رسالة تحت):\n${convo}\n\nاكتبي ردك على آخر رسالة بصيغة JSON المطلوبة.`;
   let decision;
   try { decision = await askModel(env, userPrompt); } catch (e) { console.error("model", e?.stack || e); }
   if (!decision) {
