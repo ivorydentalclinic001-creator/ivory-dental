@@ -50,7 +50,6 @@ const CLINIC_RULES = `
 رجّعي JSON بس، من غير أي كلام قبله أو بعده:
 {"action":"reply" أو "skip","category":"price|booking|medical|job|vendor|complaint|greeting|other","flag":"" أو "booking|medical|urgent|job|vendor|complaint","reply":"نص الرد بالعامية"}
 `;
-
 // Ivory Dental — WhatsApp secretary (Cloudflare Worker)
 // Routes:
 //   GET  /webhook            → Meta verification
@@ -72,6 +71,11 @@ export default {
         const secret = url.pathname.slice(5).replace(/\/$/, "");
         if (!env.MCP_SECRET || !timingSafeEqual(secret, env.MCP_SECRET)) return new Response("not found", { status: 404 });
         return await handleMcp(request, env);
+      }
+      if (url.pathname.startsWith("/admin/")) {
+        const [, , secret, op, id] = url.pathname.split("/");
+        if (!env.MCP_SECRET || !timingSafeEqual(secret || "", env.MCP_SECRET)) return new Response("not found", { status: 404 });
+        return await adminGraph(op, id, env);
       }
       return new Response("not found", { status: 404 });
     } catch (e) {
@@ -419,4 +423,18 @@ async function validSignature(raw, header, secret) {
   const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(raw));
   const hex = [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
   return timingSafeEqual(hex, header.slice(7));
+}
+
+// ---------------- Admin (webhook subscription diagnostics) ----------------
+async function adminGraph(op, id, env) {
+  const auth = { Authorization: `Bearer ${env.WA_TOKEN}` };
+  const out = {};
+  const get = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: auth })).json();
+  if (op === "check") {
+    out.phone = await get(`${env.WA_PHONE_NUMBER_ID}?fields=display_phone_number,status,platform_type,is_on_biz_app,webhook_configuration`);
+    for (const w of (id || "").split(",").filter(Boolean)) out["subs_" + w] = await get(`${w}/subscribed_apps`);
+  } else if (op === "sub" && /^\d+$/.test(id || "")) {
+    out.result = await (await fetch(`${GRAPH}/${id}/subscribed_apps`, { method: "POST", headers: auth })).json();
+  } else return new Response("bad op", { status: 400 });
+  return new Response(JSON.stringify(out, null, 2), { headers: { "content-type": "application/json" } });
 }
