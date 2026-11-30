@@ -95,6 +95,8 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runDueReplies(env).catch((e) => console.error("cron", e?.stack || e)));
+    if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 2 === 0)
+      ctx.waitUntil(pollComments(env).catch((e) => console.error("poll", e?.stack || e)));
   },
 };
 
@@ -526,6 +528,8 @@ async function adminGraph(op, id, env) {
     const last = await env.DB.prepare("SELECT id, type FROM messages WHERE phone=? AND direction='in' ORDER BY ts DESC LIMIT 1").bind(key).first();
     if (last) await autoReply(env, key, { id: last.id, type: last.type });
     out.ok = true;
+  } else if (op === "poll") {
+    out.poll = await pollComments(env);
   } else if (op === "subpage") {
     out.result = await graphPost(env, `${env.FB_PAGE_ID}/subscribed_apps?subscribed_fields=messages,message_echoes,feed`, {});
   } else if (op === "sub" && /^\d+$/.test(id || "")) {
@@ -633,6 +637,38 @@ async function processSocial(body, env) {
       await scheduleReply(env, key, { id: key, type: "text" });
     }
   }
+}
+
+// Fallback for comment webhooks Meta doesn't deliver: read the latest comments ourselves.
+async function pollComments(env) {
+  if (!env.FB_PAGE_ID) return {};
+  const t = await pageToken(env);
+  const g = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: { authorization: `Bearer ${t}` } })).json();
+  const since = Date.now() - 6 * 3600_000;
+  const out = { fb: 0, ig: 0 };
+  const fb = await g(`${env.FB_PAGE_ID}/feed?limit=8&fields=id,comments.order(reverse_chronological).limit(15){id,from{id,name},message,created_time,comments.limit(10){from{id}}}`);
+  if (fb.error) out.fbError = fb.error.message;
+  for (const post of fb.data || []) for (const c of post.comments?.data || []) {
+    if (!c.message || Date.parse(c.created_time) < since) continue;
+    if (String(c.from?.id || "") === String(env.FB_PAGE_ID)) continue;
+    if ((c.comments?.data || []).some((r) => String(r.from?.id) === String(env.FB_PAGE_ID))) continue; // already answered
+    out.fb++;
+    await processSocial({ object: "page", entry: [{ id: env.FB_PAGE_ID, changes: [{ field: "feed", value: { item: "comment", verb: "add", comment_id: c.id, message: c.message, from: c.from || {} } }] }] }, env);
+  }
+  const pg = await g(`${env.FB_PAGE_ID}?fields=instagram_business_account`);
+  const igId = pg.instagram_business_account?.id;
+  if (igId) {
+    const ig = await g(`${igId}/media?limit=8&fields=id,comments.limit(15){id,text,username,timestamp,from,replies{username}}`);
+    if (ig.error) out.igError = ig.error.message;
+    for (const m of ig.data || []) for (const c of m.comments?.data || []) {
+      if (!c.text || Date.parse(c.timestamp) < since) continue;
+      if (c.username === env.IG_USERNAME) continue;
+      if ((c.replies?.data || []).some((r) => r.username === env.IG_USERNAME)) continue;
+      out.ig++;
+      await processSocial({ object: "instagram", entry: [{ id: igId, changes: [{ field: "comments", value: { id: c.id, text: c.text, from: c.from || { username: c.username } } }] }] }, env);
+    }
+  }
+  return out;
 }
 
 function cairoDate(ts) {
