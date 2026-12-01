@@ -540,6 +540,16 @@ async function adminGraph(op, id, env) {
   } else if (op === "bm") {
     out.pages = await get(`971665942707268/owned_pages?fields=id,name`);
     out.ig = await get(`971665942707268/instagram_accounts?fields=id,username`);
+  } else if (op === "hours") {
+    const t = await pageToken(env);
+    const pg = async (path, init) => (await fetch(`${GRAPH}/${path}`, { ...(init || {}), headers: { authorization: `Bearer ${t}` } })).json();
+    out.before = await pg(`${env.FB_PAGE_ID}?fields=hours`);
+    if (id === "set") {
+      const h = {};
+      for (const d of ["sat", "sun", "mon", "tue", "wed", "thu"]) { h[d + "_1_open"] = "14:00"; h[d + "_1_close"] = "21:00"; }
+      out.set = await pg(`${env.FB_PAGE_ID}`, { method: "POST", body: new URLSearchParams({ hours: JSON.stringify(h) }) });
+      out.after = await pg(`${env.FB_PAGE_ID}?fields=hours`);
+    }
   } else if (op === "poll") {
     out.poll = await pollComments(env);
   } else if (op === "subpage") {
