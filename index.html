@@ -240,7 +240,7 @@ function renderTimes(){
  const LAST=END-1,cand=new Set();
  for(let h=START;h<=LAST;h++)cand.add(h);
  // ميعاد يبدأ أول ما حجز يخلص، وميعاد يخلص قبل حجز على طول (عشان مفيش نص ساعة تضيع)
- booked.forEach(b=>[b+SLOT,b-SLOT].forEach(x=>{if(x>=START-1e-9&&x<=LAST+1e-9)cand.add(x)}));
+ booked.forEach(b=>[b,b+SLOT,b-SLOT].forEach(x=>{if(x>=START-1e-9&&x<=LAST+1e-9)cand.add(x)}));
  const slots=[...cand].sort((a,b)=>a-b).map(h=>{const t=new Date(d);t.setHours(Math.floor(h),Math.round((h%1)*60));
   const isTaken=booked.some(b=>Math.abs(b-h)<1e-9),clash=booked.some(b=>Math.abs(b-h)<SLOT-1e-9);
   return [h,t>now&&!clash,isTaken]}).filter(([h,ok,tk])=>ok||tk);
