@@ -234,9 +234,16 @@ function loadTaken(cb){
 }
 function renderTimes(){
  if(state.day==null){$('times').innerHTML='<span style="color:var(--muted);font-size:15px">اختار اليوم الأول.</span>';return}
- const d=dates[state.day],now=new Date(),slots=[];
- for(let h=START;h<=END-1;h+=SLOT){const t=new Date(d);t.setHours(Math.floor(h),(h%1)*60);
-  const isTaken=taken.has(dKey(d)+'|'+tKey(h));slots.push([h,t>now&&!isTaken,isTaken])}
+ const d=dates[state.day],now=new Date(),dk=dKey(d);
+ // حجوزات اليوم ده (بداية كل ميعاد بالساعات)
+ const booked=[...taken].filter(k=>k.startsWith(dk+'|')).map(k=>{const [hh,mm]=k.split('|')[1].split(':').map(Number);return hh+mm/60});
+ const LAST=END-1,cand=new Set();
+ for(let h=START;h<=LAST;h++)cand.add(h);
+ // ميعاد يبدأ أول ما حجز يخلص، وميعاد يخلص قبل حجز على طول (عشان مفيش نص ساعة تضيع)
+ booked.forEach(b=>[b+SLOT,b-SLOT].forEach(x=>{if(x>=START-1e-9&&x<=LAST+1e-9)cand.add(x)}));
+ const slots=[...cand].sort((a,b)=>a-b).map(h=>{const t=new Date(d);t.setHours(Math.floor(h),Math.round((h%1)*60));
+  const isTaken=booked.some(b=>Math.abs(b-h)<1e-9),clash=booked.some(b=>Math.abs(b-h)<SLOT-1e-9);
+  return [h,t>now&&!clash,isTaken]}).filter(([h,ok,tk])=>ok||tk);
  if(state.time!=null&&!slots.some(([h,ok])=>ok&&h===state.time))state.time=null;
  $('times').innerHTML=slots.map(([h,ok,tk])=>`<button type="button" class="chip${tk?' taken':''}" data-h="${h}" aria-pressed="${state.time===h}" ${ok?'':'disabled'} ${tk?'title="محجوز"':''}>${fmt(h)}${tk?' · محجوز':''}</button>`).join('');
 }

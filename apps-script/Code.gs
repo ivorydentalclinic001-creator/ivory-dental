@@ -6,7 +6,7 @@ const SHEET_NAME = 'Bookings';
 const NOTIFY_EMAIL = 'ivorydentalclinic001@gmail.com'; // إيميل يوصله إشعار بكل حجز جديد (سيبه فاضي '' لو مش عايز)
 const TZ = 'Africa/Cairo';
 const OPEN_DAYS = [6, 0, 1, 2, 3, 4]; // السبت للخميس (الجمعة إجازة)
-const START_HOUR = 14, END_HOUR = 22;  // من ٢ الضهر لـ ١٠ بالليل
+const START_HOUR = 14, END_HOUR = 21;  // من ٢ الضهر لـ ٩ بالليل (آخر ميعاد يبدأ ٨)
 const SLOT_HOURS = 1.5;               // مدة كل ميعاد: ساعة ونص
 const DAYS_AHEAD = 14;
 const CANCELLED = 'ملغي';
@@ -81,8 +81,7 @@ function book(data) {
   const [hh, mm] = time.split(':').map(Number);
   const slotHour = hh + mm / 60;
   const dayOfWeek = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-  const slotIndex = (slotHour - START_HOUR) / SLOT_HOURS;
-  if (OPEN_DAYS.indexOf(dayOfWeek) < 0 || slotHour < START_HOUR || slotHour + SLOT_HOURS > END_HOUR || (mm !== 0 && mm !== 30) || Math.abs(slotIndex - Math.round(slotIndex)) > 1e-9) {
+  if (OPEN_DAYS.indexOf(dayOfWeek) < 0 || slotHour < START_HOUR || slotHour > END_HOUR - 1 || (mm !== 0 && mm !== 30)) {
     return { ok: false, reason: 'invalid', message: 'الميعاد ده بره مواعيد العيادة.' };
   }
   const nowKey = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
@@ -98,8 +97,17 @@ function book(data) {
     return { ok: false, reason: 'busy', message: 'فيه ضغط دلوقتي، جرّب تاني بعد ثواني.' };
   }
   try {
-    if (getTaken().indexOf(date + '|' + time) >= 0) {
+    // كل حجز بياخد ساعة ونص: ممنوع أي ميعاد يتداخل مع حجز موجود
+    const booked = getTaken().filter(k => k.indexOf(date + '|') === 0)
+      .map(k => { const p = k.split('|')[1].split(':').map(Number); return p[0] + p[1] / 60; });
+    if (booked.some(b => Math.abs(b - slotHour) < SLOT_HOURS - 1e-9)) {
       return { ok: false, reason: 'taken', message: 'الميعاد ده لسه اتحجز حالاً، اختار ميعاد تاني.' };
+    }
+    // الميعاد لازم يكون على راس ساعة، أو لازق في حجز موجود (قبله أو بعده على طول)
+    const onHour = mm === 0;
+    const adjacent = booked.some(b => Math.abs(Math.abs(b - slotHour) - SLOT_HOURS) < 1e-9);
+    if (!onHour && !adjacent) {
+      return { ok: false, reason: 'invalid', message: 'الميعاد ده مش متاح، اختار ميعاد تاني.' };
     }
     const sh = getSheet_();
     const row = sh.getLastRow() + 1;
