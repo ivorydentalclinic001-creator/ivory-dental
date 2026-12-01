@@ -54,6 +54,9 @@ function getSheet_() {
     sh.getRange('A1:H1').setFontWeight('bold');
     sh.setRightToLeft(true);
   }
+  if (!sh.getRange('I1').getValue()) {
+    sh.getRange('I1:K1').setValues([['السن', 'النوع', 'Easy Doctor']]).setFontWeight('bold');
+  }
   return sh;
 }
 
@@ -72,6 +75,7 @@ function book(data) {
   const clean = v => String(v == null ? '' : v).replace(/^[=+\-@]+/, '').trim().slice(0, 300);
   const date = clean(data.date), time = clean(data.time);
   const name = clean(data.name), phone = clean(data.phone), service = clean(data.service), notes = clean(data.notes);
+  const age = parseInt(data.age, 10) || '', gender = ['ذكر', 'أنثى'].indexOf(clean(data.gender)) >= 0 ? clean(data.gender) : '';
 
   // تحقق من البيانات
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) || !name || phone.replace(/\D/g, '').length < 10) {
@@ -111,9 +115,9 @@ function book(data) {
     }
     const sh = getSheet_();
     const row = sh.getLastRow() + 1;
-    const range = sh.getRange(row, 1, 1, 8);
+    const range = sh.getRange(row, 1, 1, 11);
     range.setNumberFormat('@');
-    range.setValues([[Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), date, time, service, name, phone, notes, 'جديد']]);
+    range.setValues([[Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), date, time, service, name, phone, notes, 'جديد', String(age), gender, '']]);
     SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
@@ -122,7 +126,7 @@ function book(data) {
   if (NOTIFY_EMAIL) {
     try {
       MailApp.sendEmail(NOTIFY_EMAIL, 'حجز جديد: ' + name + ' – ' + date + ' ' + time,
-        'حجز جديد من موقع العيادة\n\nالاسم: ' + name + '\nالموبايل: ' + phone + '\nالخدمة: ' + service +
+        'حجز جديد من موقع العيادة\n\nالاسم: ' + name + '\nالموبايل: ' + phone + '\nالسن: ' + age + ' – ' + gender + '\nالخدمة: ' + service +
         '\nاليوم: ' + date + '\nالساعة: ' + time + (notes ? '\nملاحظات: ' + notes : '') +
         '\n\nكل الحجوزات في الشيت: ' + spreadsheet_().getUrl());
     } catch (e) { /* الحجز اتسجل حتى لو الإيميل فشل */ }

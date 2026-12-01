@@ -135,6 +135,11 @@ footer b{font-family:Cinzel,serif;color:var(--gold2);letter-spacing:.06em}
         <div><label for="name">الاسم</label><input id="name" autocomplete="name" placeholder="اسمك بالكامل"></div>
         <div><label for="phone">رقم الموبايل</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></div>
       </div>
+      <div class="step grid2">
+        <div><label for="age">السن</label><input id="age" type="number" inputmode="numeric" min="1" max="110" placeholder="مثلاً 30"></div>
+        <div><span class="lbl" id="lGen" style="display:block;margin-bottom:6px">النوع</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lGen"><button type="button" class="chip" data-g="ذكر" aria-pressed="false">ذكر</button><button type="button" class="chip" data-g="أنثى" aria-pressed="false">أنثى</button></div></div>
+      </div>
       <div class="step"><label for="notes">ملاحظات (اختياري)</label>
         <textarea id="notes" placeholder="مثلاً: عندي ألم في ضرس من يومين"></textarea></div>
 
@@ -259,24 +264,28 @@ try{const s=JSON.parse(localStorage.getItem('ivory-patient')||'{}');if(s.name)$(
 function showForm(){$('form').style.display='';$('done').classList.remove('on');state.time=null;renderTimes();loadTaken()}
 $('again').addEventListener('click',showForm);
 
+let gender=null;
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{gender=b.dataset.g;document.querySelectorAll('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'))}));
 $('form').addEventListener('submit',e=>{
  e.preventDefault();if(busy)return;
  const toLatin=s=>s.replace(/[٠-٩]/g,c=>c.charCodeAt(0)-0x660).replace(/[۰-۹]/g,c=>c.charCodeAt(0)-0x6F0);
- const name=$('name').value.trim(),phone=toLatin($('phone').value).replace(/[^\d+]/g,''),notes=$('notes').value.trim();
+ const name=$('name').value.trim(),phone=toLatin($('phone').value).replace(/[^\d+]/g,''),notes=$('notes').value.trim(),age=parseInt(toLatin($('age').value),10);
  const miss=[];
  if(state.svc==null)miss.push('الخدمة');if(state.day==null)miss.push('اليوم');if(state.time==null)miss.push('الساعة');
  if(!name)miss.push('الاسم');if(phone.replace(/\D/g,'').length<10)miss.push('رقم موبايل صحيح');
+ if(!(age>=1&&age<=110))miss.push('السن');if(!gender)miss.push('النوع');
  if(miss.length){$('err').textContent='من فضلك اختار/اكتب: '+miss.join('، ');$('err').scrollIntoView({block:'center'});return}
  $('err').textContent='';
  try{localStorage.setItem('ivory-patient',JSON.stringify({name,phone}))}catch(e){}
  const d=dates[state.day],time=state.time,svc=services[state.svc][1];
  const btn=document.querySelector('.submit');busy=true;btn.disabled=true;btn.textContent='جاري الحجز...';
  const finish=()=>{busy=false;btn.disabled=false;btn.textContent='تأكيد الحجز'};
- const payload={date:dKey(d),time:tKey(time),service:svc,name,phone,notes};
+ const payload={date:dKey(d),time:tKey(time),service:svc,name,phone,notes,age,gender};
  const ok=()=>{
   const msg=`حجز ميعاد – عيادة آيفوري
 الاسم: ${name}
 الموبايل: ${phone}
+السن: ${age} – ${gender}
 الخدمة: ${svc}
 اليوم: ${dayNames[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}
 الساعة: ${fmt(time)}${notes?'\nملاحظات: '+notes:''}`;
