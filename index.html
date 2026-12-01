@@ -235,7 +235,7 @@ function loadTaken(cb){
 function renderTimes(){
  if(state.day==null){$('times').innerHTML='<span style="color:var(--muted);font-size:15px">اختار اليوم الأول.</span>';return}
  const d=dates[state.day],now=new Date(),slots=[];
- for(let h=START;h+SLOT<=END;h+=SLOT){const t=new Date(d);t.setHours(Math.floor(h),(h%1)*60);
+ for(let h=START;h<=END-1;h+=SLOT){const t=new Date(d);t.setHours(Math.floor(h),(h%1)*60);
   const isTaken=taken.has(dKey(d)+'|'+tKey(h));slots.push([h,t>now&&!isTaken,isTaken])}
  if(state.time!=null&&!slots.some(([h,ok])=>ok&&h===state.time))state.time=null;
  $('times').innerHTML=slots.map(([h,ok,tk])=>`<button type="button" class="chip${tk?' taken':''}" data-h="${h}" aria-pressed="${state.time===h}" ${ok?'':'disabled'} ${tk?'title="محجوز"':''}>${fmt(h)}${tk?' · محجوز':''}</button>`).join('');
