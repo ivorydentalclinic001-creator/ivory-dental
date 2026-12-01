@@ -146,9 +146,9 @@ footer b{font-family:Cinzel,serif;color:var(--gold2);letter-spacing:.06em}
     <div class="done" id="done" aria-live="polite">
       <div class="seal">✓</div>
       <h2>تم حجز ميعادك</h2>
-      <p class="sub">الميعاد اتسجل باسمك في العيادة، ومحدش تاني هيقدر يحجزه.</p>
+      <p class="sub">الميعاد اتسجل باسمك في العيادة. هيفتحلك واتساب دلوقتي بتفاصيل الحجز، دوس «إرسال» عشان توصلنا.</p>
       <div class="summary" id="summary"></div>
-      <a class="btn wa" id="waLink" href="#" target="_blank" rel="noopener">ابعت التفاصيل للعيادة على واتساب</a>
+      <a class="btn wa" id="waLink" href="#" target="_blank" rel="noopener">لو واتساب مفتحش، دوس هنا وابعت التفاصيل</a>
       <p class="note">لو حابب تلغي أو تغيّر الميعاد، كلمنا على واتساب <span class="num">+20 102 368 2038</span></p>
       <button class="btn ghost" id="again" type="button" style="margin-top:10px">حجز ميعاد تاني</button>
     </div>
@@ -276,6 +276,7 @@ $('form').addEventListener('submit',e=>{
   $('summary').textContent=msg;
   $('waLink').href='https://wa.me/'+WA+'?text='+encodeURIComponent(msg);
   $('form').style.display='none';$('done').classList.add('on');$('book').scrollIntoView({block:'start'});
+  setTimeout(()=>{location.href=$('waLink').href},1500);
  };
  if(!API_URL){finish();$('err').textContent='الحجز أونلاين مش متاح دلوقتي، كلمنا على واتساب +20 102 368 2038';return}
  fetch(API_URL,{method:'POST',body:JSON.stringify(payload)}).then(r=>r.json()).then(r=>{finish();
