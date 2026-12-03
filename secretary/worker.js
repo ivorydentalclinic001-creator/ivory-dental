@@ -85,7 +85,7 @@ export default {
       if (url.pathname.startsWith("/admin/")) {
         const [, , secret, op, id] = url.pathname.split("/");
         if (!env.MCP_SECRET || !timingSafeEqual(secret || "", env.MCP_SECRET)) return new Response("not found", { status: 404 });
-        return await adminGraph(op, id, env);
+        return await adminGraph(op, id, env, request);
       }
       return new Response("not found", { status: 404 });
     } catch (e) {
@@ -97,6 +97,7 @@ export default {
     ctx.waitUntil(runDueReplies(env).catch((e) => console.error("cron", e?.stack || e)));
     if (new Date(event.scheduledTime || Date.now()).getUTCMinutes() % 2 === 0)
       ctx.waitUntil(pollComments(env).catch((e) => console.error("poll", e?.stack || e)));
+    ctx.waitUntil(runDuePosts(env).catch((e) => console.error("posts", e?.stack || e)));
   },
 };
 
@@ -501,7 +502,7 @@ async function validSignature(raw, header, secret) {
 }
 
 // ---------------- Admin (webhook subscription diagnostics) ----------------
-async function adminGraph(op, id, env) {
+async function adminGraph(op, id, env, request) {
   const auth = { Authorization: `Bearer ${env.WA_TOKEN}` };
   const out = {};
   const get = async (path) => (await fetch(`${GRAPH}/${path}`, { headers: auth })).json();
@@ -537,6 +538,25 @@ async function adminGraph(op, id, env) {
       const form = new URLSearchParams({ file_url: "https://raw.githubusercontent.com/ivorydentalclinic001-creator/ivory-dental/main/review/screencast.mp4", published: "false", title: "App Review screencast" });
       out.video = await (await fetch(`${GRAPH}/${env.FB_PAGE_ID}/videos`, { method: "POST", headers: { authorization: `Bearer ${t}` }, body: form })).json();
     }
+  } else if (op === "sched") {
+    await ensurePosts(env);
+    out.rows = (await env.DB.prepare("SELECT id, ext, datetime(at_ts/1000,'unixepoch','+2 hours') AS cairo, network, kind, status, result FROM sched_posts ORDER BY at_ts").all()).results;
+  } else if (op === "schedadd" && request && request.method === "POST") {
+    await ensurePosts(env);
+    const items = await request.json();
+    out.added = 0;
+    for (const it of items) {
+      const at = Date.parse(it.at);
+      if (!at || !["facebook", "instagram"].includes(it.network) || !["photo", "reel"].includes(it.kind) || !it.media) { out.bad = (out.bad || 0) + 1; continue; }
+      const r = await env.DB.prepare("INSERT OR IGNORE INTO sched_posts (ext, at_ts, network, kind, media, caption, updated_ts) VALUES (?,?,?,?,?,?,?)")
+        .bind(it.ext, at, it.network, it.kind, it.media, it.caption || "", Date.now()).run();
+      out.added += r.meta.changes || 0;
+    }
+  } else if (op === "scheddel") {
+    await ensurePosts(env);
+    out.deleted = (await env.DB.prepare("DELETE FROM sched_posts WHERE id = ? AND status IN ('pending','failed')").bind(Number(id)).run()).meta.changes;
+  } else if (op === "schedrun") {
+    out.run = await runDuePosts(env);
   } else if (op === "perm") {
     const dbg = async (tok) => (await (await fetch(`${GRAPH}/debug_token?input_token=${tok}&access_token=${tok}`)).json());
     const s = await dbg(env.WA_TOKEN);
@@ -756,4 +776,77 @@ export async function detectGender(env, name, pic) {
     } catch (e) { console.error("gender-pic", e?.message); }
   }
   return g;
+}
+
+
+// ---------------- Post scheduler: publishes Facebook + Instagram posts at their time (free, no Metricool) ----------------
+const IG_USER_ID = "17841443511394981";
+let postsReady = false;
+async function ensurePosts(env) {
+  if (postsReady) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS sched_posts (id INTEGER PRIMARY KEY AUTOINCREMENT, ext TEXT UNIQUE, at_ts INTEGER NOT NULL,
+    network TEXT NOT NULL, kind TEXT NOT NULL, media TEXT NOT NULL, caption TEXT DEFAULT '', status TEXT DEFAULT 'pending',
+    container TEXT DEFAULT '', result TEXT DEFAULT '', tries INTEGER DEFAULT 0, updated_ts INTEGER DEFAULT 0)`).run();
+  postsReady = true;
+}
+
+async function gform(token, path, params, base) {
+  const r = await fetch(`${base || GRAPH}/${path}`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: new URLSearchParams(params) });
+  return r.json().catch(() => ({ error: { message: "bad json " + r.status } }));
+}
+
+async function publishOne(env, row) {
+  const t = await pageToken(env);
+  if (row.network === "facebook" && row.kind === "photo") {
+    const j = await gform(t, `${env.FB_PAGE_ID}/photos`, { url: row.media, message: row.caption, published: "true" });
+    return j.error ? { fail: j.error.message } : { done: j.post_id || j.id };
+  }
+  if (row.network === "facebook" && row.kind === "reel") {
+    const s = await gform(t, `${env.FB_PAGE_ID}/video_reels`, { upload_phase: "start" });
+    if (s.error || !s.video_id) return { fail: "start: " + (s.error?.message || JSON.stringify(s)) };
+    const up = await fetch(`https://rupload.facebook.com/video-upload/${GRAPH.split("/").pop()}/${s.video_id}`, { method: "POST", headers: { authorization: `OAuth ${t}`, file_url: row.media } });
+    const uj = await up.json().catch(() => ({}));
+    if (!uj.success) return { fail: "upload: " + JSON.stringify(uj).slice(0, 200) };
+    const f = await gform(t, `${env.FB_PAGE_ID}/video_reels`, { upload_phase: "finish", video_id: s.video_id, video_state: "PUBLISHED", description: row.caption });
+    return f.error || !f.success ? { fail: "finish: " + (f.error?.message || JSON.stringify(f)) } : { done: s.video_id };
+  }
+  // Instagram: create container, wait until ready, then publish
+  if (!row.container) {
+    const p = row.kind === "reel"
+      ? { media_type: "REELS", video_url: row.media, caption: row.caption, share_to_feed: "true" }
+      : { image_url: row.media, caption: row.caption };
+    const c = await gform(t, `${IG_USER_ID}/media`, p);
+    if (c.error || !c.id) return { fail: "container: " + (c.error?.message || JSON.stringify(c)) };
+    row.container = c.id;
+    await env.DB.prepare("UPDATE sched_posts SET container = ?, status = 'processing' WHERE id = ?").bind(c.id, row.id).run();
+  }
+  const st = await (await fetch(`${GRAPH}/${row.container}?fields=status_code`, { headers: { authorization: `Bearer ${t}` } })).json();
+  if (st.status_code === "ERROR" || st.status_code === "EXPIRED") return { fail: "media " + st.status_code };
+  if (st.status_code && st.status_code !== "FINISHED") return { wait: true };
+  const pub = await gform(t, `${IG_USER_ID}/media_publish`, { creation_id: row.container });
+  if (pub.error) return /not ready|not available|9007/i.test(pub.error.message + pub.error.code) ? { wait: true } : { fail: "publish: " + pub.error.message };
+  return { done: pub.id };
+}
+
+async function runDuePosts(env) {
+  await ensurePosts(env);
+  const now = Date.now();
+  const rows = (await env.DB.prepare("SELECT * FROM sched_posts WHERE status IN ('pending','processing') AND at_ts <= ? ORDER BY at_ts LIMIT 4").bind(now).all()).results;
+  const log = [];
+  for (const row of rows) {
+    let r;
+    try { r = await publishOne(env, row); } catch (e) { r = { fail: String(e).slice(0, 200) }; }
+    if (r.done) {
+      await env.DB.prepare("UPDATE sched_posts SET status = 'done', result = ?, updated_ts = ? WHERE id = ?").bind(String(r.done), now, row.id).run();
+    } else if (r.wait) {
+      await env.DB.prepare("UPDATE sched_posts SET status = 'processing', tries = tries + 1, updated_ts = ? WHERE id = ?").bind(now, row.id).run();
+      if (row.tries > 40) await env.DB.prepare("UPDATE sched_posts SET status = 'failed', result = 'timeout' WHERE id = ?").bind(row.id).run();
+    } else {
+      const tries = (row.tries || 0) + 1;
+      await env.DB.prepare("UPDATE sched_posts SET status = ?, result = ?, tries = ?, container = '', updated_ts = ? WHERE id = ?")
+        .bind(tries >= 3 ? "failed" : "pending", r.fail, tries, now, row.id).run();
+    }
+    log.push({ id: row.id, ...r });
+  }
+  return log;
 }
