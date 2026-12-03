@@ -555,6 +555,17 @@ async function adminGraph(op, id, env, request) {
   } else if (op === "scheddel") {
     await ensurePosts(env);
     out.deleted = (await env.DB.prepare("DELETE FROM sched_posts WHERE id = ? AND status IN ('pending','failed')").bind(Number(id)).run()).meta.changes;
+  } else if (op === "dry") {
+    // Non-public test: unpublished FB photo + IG container (never published)
+    const t = await pageToken(env);
+    const img = "https://static.metricool.com/planner/202611/8422566-file-14605987966252888975.jpeg";
+    out.fb = await gform(t, `${env.FB_PAGE_ID}/photos`, { url: img, published: "false" });
+    out.ig = await gform(t, `${IG_USER_ID}/media`, { image_url: img, caption: "test" });
+    if (out.ig.id) out.igstatus = await (await fetch(`${GRAPH}/${out.ig.id}?fields=status_code`, { headers: { authorization: `Bearer ${t}` } })).json();
+    if (id === "reel") {
+      const s = await gform(t, `${env.FB_PAGE_ID}/video_reels`, { upload_phase: "start" });
+      out.reelStart = s;
+    }
   } else if (op === "schedrun") {
     out.run = await runDuePosts(env);
   } else if (op === "perm") {
