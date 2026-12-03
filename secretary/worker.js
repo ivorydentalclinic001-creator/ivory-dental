@@ -537,6 +537,12 @@ async function adminGraph(op, id, env) {
       const form = new URLSearchParams({ file_url: "https://raw.githubusercontent.com/ivorydentalclinic001-creator/ivory-dental/main/review/screencast.mp4", published: "false", title: "App Review screencast" });
       out.video = await (await fetch(`${GRAPH}/${env.FB_PAGE_ID}/videos`, { method: "POST", headers: { authorization: `Bearer ${t}` }, body: form })).json();
     }
+  } else if (op === "perm") {
+    const dbg = async (tok) => (await (await fetch(`${GRAPH}/debug_token?input_token=${tok}&access_token=${tok}`)).json());
+    const s = await dbg(env.WA_TOKEN);
+    out.system = s.data ? { scopes: s.data.scopes, type: s.data.type, expires: s.data.expires_at } : s;
+    const p = await dbg(await pageToken(env));
+    out.page = p.data ? { scopes: p.data.scopes, type: p.data.type } : p;
   } else if (op === "bm") {
     out.pages = await get(`971665942707268/owned_pages?fields=id,name`);
     out.ig = await get(`971665942707268/instagram_accounts?fields=id,username`);
